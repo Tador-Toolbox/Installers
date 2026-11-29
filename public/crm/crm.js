@@ -70,7 +70,7 @@ function fuState(l) {
   return 'future';
 }
 function fuLabel(l) {
-  if (!l.followUpAt) return '＋ קבע חזרה';
+  if (!l.followUpAt) return '📅 הוסף תזכורת ליומן';
   const f = new Date(l.followUpAt), st = fuState(l);
   const t = l.followUpHasTime ? ' ' + fmtTime(f) : '';
   if (st === 'late') return `⚠ באיחור · ${fmtDate(f)}${t}`;
