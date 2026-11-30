@@ -67,7 +67,7 @@ async function canAccess(req, lead) {
 
 function toClient(l, repNames) {
   return {
-    id: l._id, name: l.name, phone: l.phone, interest: l.interest, email: l.email || '', inquiryAt: l.inquiryAt || l.createdAt,
+    id: l._id, name: l.name, phone: l.phone, interest: l.interest, email: l.email || '', inquiryAt: l.inquiryAt || l.createdAt, handled: !!l.handled, handledAt: l.handledAt || null,
     assignees: assigneeIds(l), assigneeNames: assigneeIds(l).map(id => repNames[id]).filter(Boolean),
     customerType: l.customerType, status: l.status,
     lastCallAt: l.lastCallAt, followUpAt: l.followUpAt, followUpHasTime: l.followUpHasTime,
@@ -273,6 +273,11 @@ router.put('/leads/:id', requireUser, wrap(async (req, res) => {
       const names = await repNameMap();
       lead.history.push({ type: 'system', text: 'שיוך: ' + (a.map(id => names[id]).join(', ') || 'ללא'), byId: u.id, byName: u.name });
     }
+  }
+  if (b.handled !== undefined && !!b.handled !== !!lead.handled) {
+    lead.handled = !!b.handled;
+    lead.handledAt = lead.handled ? new Date() : null;
+    lead.history.push({ type: 'system', text: lead.handled ? '✔ סומן כטופל' : '↩ הוחזר ללידים פעילים', byId: u.id, byName: u.name });
   }
   if (b.inquiryAt !== undefined) {
     const d = cleanDate(b.inquiryAt);

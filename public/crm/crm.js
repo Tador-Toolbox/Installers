@@ -10,7 +10,7 @@ const STATUS = {
 const CLOSED = ['closed_won', 'not_relevant'];
 const TYPE = { private: 'לקוח פרטי', installer: 'מתקין' };
 
-const S = { user: null, leads: [], reps: [], users: [], quick: '' /* 'late' | 'today' */ };
+const S = { user: null, leads: [], reps: [], users: [], quick: '' /* 'late' | 'today' */, view: 'active' /* 'active' | 'handled' */ };
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -62,6 +62,7 @@ const daysSince = iso => iso ? (Date.now() - new Date(iso)) / 86400000 : Infinit
 // Follow-up state: 'late' | 'today' | 'future' | ''
 // Example: due today 15:00, now 14:00 → 'today'; now 16:00 → 'late'. Date-only due today → 'today' all day.
 function fuState(l) {
+  if (l.handled) return '';
   if (!l.followUpAt || CLOSED.includes(l.status)) return '';
   const f = new Date(l.followUpAt), now = new Date();
   const today = dayStart(now).getTime(), fday = dayStart(f).getTime();
@@ -175,8 +176,9 @@ $('#fSort').onchange = e => { F.sort = e.target.value; renderLeads(); };
 $('#moreBtn').onclick = () => { const f = $('.filters'); f.classList.toggle('open'); $('#moreBtn').textContent = f.classList.contains('open') ? 'סינון ומיון ▴' : 'סינון ומיון ▾'; };
 
 function matches(l) {
+  if (!!l.handled !== (S.view === 'handled')) return false;   // main list ↔ "טופלו" tab
   if (F.type && l.customerType !== F.type) return false;
-  if (F.status === 'open' && CLOSED.includes(l.status)) return false;
+  if (F.status === 'open' && S.view === 'active' && CLOSED.includes(l.status)) return false;
   if (F.status && F.status !== 'open' && l.status !== F.status) return false;
   // "not spoken X+ days": counts the last call, or the creation date if never called
   if (F.stale && daysSince(l.lastCallAt || inq(l)) < F.stale) return false;
@@ -198,15 +200,19 @@ function sorted(list) {
     newest: (a, b) => new Date(inq(b)) - new Date(inq(a)),
     stale: (a, b) => daysSince(b.lastCallAt || inq(b)) - daysSince(a.lastCallAt || inq(a))
   }[F.sort];
+  if (S.view === 'handled') return [...list].sort((a, b) => new Date(b.handledAt || 0) - new Date(a.handledAt || 0));
   return [...list].sort((a, b) => rank(a) - rank(b) || by(a, b));
 }
 
 // ══════════════ Render leads ══════════════
 function renderStats() {
-  const open = S.leads.filter(l => !CLOSED.includes(l.status));
+  const hc = S.leads.filter(l => l.handled).length;
+  $('#handledCount').textContent = hc ? hc : '';
+  $('#stats').classList.toggle('hidden', S.view === 'handled');
+  const open = S.leads.filter(l => !l.handled && !CLOSED.includes(l.status));
   const late = S.leads.filter(l => fuState(l) === 'late').length;
   const today = S.leads.filter(l => fuState(l) === 'today').length;
-  const fresh = S.leads.filter(l => l.status === 'new').length;
+  const fresh = S.leads.filter(l => !l.handled && l.status === 'new').length;
   $('#stats').innerHTML =
     `<span class="stat late ${S.quick === 'late' ? 'on' : ''}" data-q="late">⚠ באיחור <b>${late}</b></span>` +
     `<span class="stat today ${S.quick === 'today' ? 'on' : ''}" data-q="today">⏰ לחזור היום <b>${today}</b></span>` +
@@ -261,11 +267,13 @@ function leadRow(l) {
       <button class="ch-na" data-act="noanswer">✕ לא ענה</button>
     </div>
     <div class="r2"><span class="inq">פנייה ${fmtDate(new Date(inq(l)))}</span> · <span class="ltr">${prettyPhone(l.phone)}</span>${l.email ? ` · <a class="mail ltr" href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : ''}${l.interest ? ` · <span class="int">${esc(l.interest)}</span>` : ''}</div>
+    ${l.handled && l.handledAt ? `<div class="r2 muted">✔ טופל ${fmtDT(new Date(l.handledAt))}</div>` : ''}
     ${ln ? `<div class="l-note"><b>${esc(ln.byName)}:</b> ${esc(ln.text)}</div>` : ''}
     <div class="r3">
       <span class="last ${l.lastCallAt ? (stale ? 'stale' : '') : 'never'}" title="${l.lastCallAt ? fmtDT(new Date(l.lastCallAt)) : ''}">📞 <b data-ago="${l.lastCallAt || ''}">${ago(l.lastCallAt)}</b>${l.lastCallAt ? ` <small>${fmtDT(new Date(l.lastCallAt))}</small>` : ''}</span>
       <button class="fu-btn ${l.followUpAt ? 'set' : ''} ${st}" data-act="fu">${fuLabel(l)}</button>
       <span class="r3-acts">
+        <button class="a-done ${l.handled ? 'back' : ''}" data-act="handled">${l.handled ? '↩ החזר' : '✔ טופל'}</button>
         <a class="a-ic tel" href="tel:${l.phone}" title="חיוג">${ICON.tel}</a>
         <button class="a-ic wa" data-act="wa" title="WhatsApp">${ICON.wa}</button>
         ${isAdmin ? `<button class="a-ic del" data-act="del" title="מחק ליד">${ICON.del}</button>` : ''}
@@ -282,7 +290,7 @@ function renderLeads() {
     box.innerHTML = `<div class="empty">אין עדיין לידים.${S.user.role === 'admin' ? '<br/>לחץ "＋ ליד חדש" כדי להוסיף את הראשון.' : ''}</div>`;
     return;
   }
-  box.innerHTML = list.length ? list.map(leadRow).join('') : '<div class="empty">אין לידים שמתאימים לסינון</div>';
+  box.innerHTML = list.length ? list.map(leadRow).join('') : `<div class="empty">${S.view === 'handled' ? 'אין עדיין לידים שטופלו' : 'אין לידים שמתאימים לסינון'}</div>`;
 }
 
 // "לפני X" counters refresh every 30s; due colors re-evaluate every minute
@@ -309,6 +317,10 @@ $('#leadList').addEventListener('click', async e => {
   if (act === 'open') return openLead(l);
   if (act === 'del') return deleteLead(l);
   if (act === 'assign') return assignModal(l);
+  if (act === 'handled') {
+    const v = !l.handled;
+    return save(id, { handled: v }, v ? `${l.name} הועבר לטופלו` : `${l.name} הוחזר ללידים`);
+  }
 });
 $('#leadList').addEventListener('change', e => {
   if (e.target.dataset.act !== 'status') return;
@@ -568,10 +580,18 @@ function openLead(l) {
 function repChecks(id, cur) {
   const sel = cur && cur.length ? cur.map(String) : (S.reps.length === 1 ? [String(S.reps[0].id)] : []);
   if (!S.reps.length) return `<div class="hint muted" id="${id}">אין אנשי מכירות פעילים</div>`;
-  return `<div class="rep-checks" id="${id}">${S.reps.map(r =>
+  const all = S.reps.length > 1 && S.reps.every(r => sel.includes(String(r.id)));
+  return `<div class="rep-checks" id="${id}">${S.reps.length > 1 ? `<label class="rc rc-all"><input type="checkbox" data-all ${all ? 'checked' : ''}/> כל הסוכנים</label>` : ''}${S.reps.map(r =>
     `<label class="rc"><input type="checkbox" value="${r.id}" ${sel.includes(String(r.id)) ? 'checked' : ''}/> ${esc(r.name)}</label>`).join('')}</div>`;
 }
-const readChecks = (root, id) => [...root.querySelectorAll(`#${id} input:checked`)].map(i => i.value);
+const readChecks = (root, id) => [...root.querySelectorAll(`#${id} input:checked:not([data-all])`)].map(i => i.value);
+// "כל הסוכנים" ticks / clears every rep; ticking reps one by one updates it
+document.addEventListener('change', e => {
+  const box = e.target.closest('.rep-checks'); if (!box) return;
+  const reps = [...box.querySelectorAll('input:not([data-all])')], allBox = box.querySelector('[data-all]');
+  if (e.target.matches('[data-all]')) reps.forEach(i => i.checked = e.target.checked);
+  else if (allBox) allBox.checked = reps.every(i => i.checked);
+});
 
 // Admin: edit which reps are on a lead
 function assignModal(l) {
@@ -638,8 +658,10 @@ $('#newLeadBtn').onclick = () => {
 $('#tabs').addEventListener('click', e => {
   const b = e.target.closest('.tab'); if (!b) return;
   $$('.tab').forEach(x => x.classList.toggle('active', x === b));
-  $('#tab-leads').classList.toggle('hidden', b.dataset.tab !== 'leads');
-  $('#tab-users').classList.toggle('hidden', b.dataset.tab !== 'users');
+  const t = b.dataset.tab, isLeads = t === 'leads' || t === 'handled';
+  $('#tab-leads').classList.toggle('hidden', !isLeads);
+  $('#tab-users').classList.toggle('hidden', t !== 'users');
+  if (isLeads) { S.view = t === 'handled' ? 'handled' : 'active'; S.quick = ''; renderLeads(); }
   if (b.dataset.tab === 'users') loadUsers();
 });
 
