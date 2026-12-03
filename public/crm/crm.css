@@ -105,6 +105,16 @@ textarea.inp{resize:vertical;min-height:84px}
 .tab-count{font-size:11px;font-weight:800;background:var(--red);color:#fff;border-radius:999px;padding:0 6px;margin-right:3px}
 .tab-count:empty{display:none}
 .rc-all{border-style:dashed}
+.head-btns{display:flex;gap:8px;flex-shrink:0}
+#exportBtn.on{background:var(--black);color:#fff;border-color:var(--black)}
+.sel-bar{position:sticky;top:58px;z-index:15;max-width:980px;margin:0 auto 10px;background:#fff;border:2px solid var(--black);border-radius:12px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.sel-info{font-size:13.5px;font-weight:600}
+.sel-btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sel-btns .btn{padding:8px 12px;font-size:13px}
+.pick{width:30px;height:30px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;background:#EEF2FF;border-radius:8px;cursor:pointer}
+.pick input{width:19px;height:19px;accent-color:var(--blue);cursor:pointer}
+.pick.no-mail{background:#F4F4F5;opacity:.5;cursor:not-allowed}
+.lead.picked{outline:2px solid var(--blue);outline-offset:-1px}
 .r3-acts{margin-right:auto;display:flex;gap:6px}
 .tag{border:none;font-size:11px;font-weight:800;border-radius:6px;padding:3px 8px}
 .tag.private{background:#DBEAFE;color:#1D4ED8}
@@ -223,7 +233,11 @@ textarea.inp{resize:vertical;min-height:84px}
   .icon-btn .lbl{display:none}
   .who{display:none}
   .page{padding:10px}
-  .page-head{align-items:flex-start}
+  .page-head{align-items:flex-start;flex-wrap:wrap}
+  .head-btns{width:100%}
+  .head-btns .btn{flex:1}
+  .sel-bar{top:104px}
+  .sel-btns .btn{flex:1}
   .stats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   .stat{padding:5px 9px;font-size:12px;white-space:nowrap}
   .stat b{font-size:14px}

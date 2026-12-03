@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" href="/crm/icons/icon-192.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="/crm/crm.css?v=1.9.0"/>
+<link rel="stylesheet" href="/crm/crm.css?v=1.10.0"/>
 </head>
 <body>
 
@@ -56,7 +56,22 @@
   <main id="tab-leads" class="page">
     <div class="page-head">
       <div class="stats" id="stats"></div>
-      <button class="btn btn-red admin-only" id="newLeadBtn">＋ ליד חדש</button>
+      <div class="head-btns">
+        <button class="btn btn-ghost admin-only" id="exportBtn">📧 ייצוא מיילים</button>
+        <button class="btn btn-red admin-only" id="newLeadBtn">＋ ליד חדש</button>
+      </div>
+    </div>
+
+    <!-- Email export: shown while selecting -->
+    <div class="sel-bar hidden" id="selBar">
+      <div class="sel-info">נבחרו <b id="selCount">0</b> · עם מייל <b id="selMail">0</b></div>
+      <div class="sel-btns">
+        <button class="chip" id="selAll">בחר את כל המוצגים</button>
+        <button class="chip" id="selNone">נקה</button>
+        <button class="btn btn-red" id="selCopy">📋 העתק מיילים</button>
+        <button class="btn btn-dark" id="selCsv">⬇ הורד קובץ</button>
+        <button class="btn btn-ghost" id="selDone">✕ סיום</button>
+      </div>
     </div>
 
     <div class="filters">
@@ -106,7 +121,7 @@
     <div id="userList" class="user-list"></div>
   </main>
 
-  <footer class="foot">Tador Leads v1.9.0</footer>
+  <footer class="foot">Tador Leads v1.10.0</footer>
 </div>
 
 <!-- Modal shell -->
@@ -119,7 +134,7 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="/crm/crm.js?v=1.9.0"></script>
-<script src="/crm/pwa.js?v=1.9.0"></script>
+<script src="/crm/crm.js?v=1.10.0"></script>
+<script src="/crm/pwa.js?v=1.10.0"></script>
 </body>
 </html>

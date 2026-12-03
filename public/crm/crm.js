@@ -10,7 +10,7 @@ const STATUS = {
 const CLOSED = ['closed_won', 'not_relevant'];
 const TYPE = { private: 'לקוח פרטי', installer: 'מתקין' };
 
-const S = { user: null, leads: [], reps: [], users: [], quick: '' /* 'late' | 'today' */, view: 'active' /* 'active' | 'handled' */ };
+const S = { user: null, leads: [], reps: [], users: [], quick: '' /* 'late' | 'today' */, view: 'active' /* 'active' | 'handled' */, selecting: false, sel: new Set() };
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -249,9 +249,11 @@ function leadRow(l) {
   const ln = lastNote(l);
   const stale = l.lastCallAt && daysSince(l.lastCallAt) >= 7 && !CLOSED.includes(l.status);
   const typeLbl = l.customerType ? TYPE[l.customerType] : 'סוג לקוח?';
-  return `<div class="${cls}" data-id="${l.id}">
+  const pick = S.selecting
+    ? `<label class="pick ${l.email ? '' : 'no-mail'}" title="${l.email ? 'בחר לייצוא' : 'אין מייל לליד הזה'}"><input type="checkbox" data-act="sel" ${S.sel.has(l.id) ? 'checked' : ''} ${l.email ? '' : 'disabled'}/></label>` : '';
+  return `<div class="${cls} ${S.sel.has(l.id) ? 'picked' : ''}" data-id="${l.id}">
     <div class="r1">
-      <button class="chk ${mark}" data-act="chk" title="סמן שיחה">${mark === 'ok' ? '✓' : mark === 'na' ? '✕' : ''}</button>
+      ${pick}<button class="chk ${mark}" data-act="chk" title="סמן שיחה">${mark === 'ok' ? '✓' : mark === 'na' ? '✕' : ''}</button>
       <div class="r1-name">
         <button class="open" data-act="open">${esc(l.name)}</button>
         <button class="tag type ${l.customerType || 'none'}" data-act="type" title="לחץ להחלפה: פרטי / מתקין">${typeLbl}</button>
@@ -301,6 +303,10 @@ setInterval(() => { if (S.user && $('#modal').classList.contains('hidden')) rend
 $('#leadList').addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'SELECT') return;
   const id = el.closest('.lead').dataset.id, l = S.leads.find(x => x.id === id), act = el.dataset.act;
+  if (act === 'sel') {
+    if (el.checked) S.sel.add(id); else S.sel.delete(id);
+    el.closest('.lead').classList.toggle('picked', el.checked); updateSelBar(); return;
+  }
   if (act === 'type') {
     const next = { '': 'private', private: 'installer', installer: '' }[l.customerType || ''];
     return save(id, { customerType: next });
@@ -340,6 +346,45 @@ async function deleteLead(l) {
     S.leads = S.leads.filter(x => x.id !== l.id); renderLeads(); closeModal(); toast('הליד נמחק');
   } catch (e) { toast(e.message, true); }
 }
+
+// ══════════════ Email export (admin) ══════════════
+// Example: tick 3 leads (2 with email) → "📋 העתק מיילים" copies "a@x.com, b@y.co.il" → paste into Gmail To/BCC
+const selected = () => S.leads.filter(l => S.sel.has(l.id) && l.email);
+function updateSelBar() {
+  $('#selCount').textContent = S.sel.size;
+  $('#selMail').textContent = selected().length;
+}
+function setSelecting(on) {
+  S.selecting = on; if (!on) S.sel.clear();
+  $('#selBar').classList.toggle('hidden', !on);
+  $('#exportBtn').classList.toggle('on', on);
+  updateSelBar(); renderLeads();
+}
+$('#exportBtn').onclick = () => setSelecting(!S.selecting);
+$('#selDone').onclick = () => setSelecting(false);
+$('#selNone').onclick = () => { S.sel.clear(); updateSelBar(); renderLeads(); };
+$('#selAll').onclick = () => {   // every lead currently shown (after search / filters) that has an email
+  sorted(S.leads.filter(matches)).forEach(l => { if (l.email) S.sel.add(l.id); });
+  updateSelBar(); renderLeads();
+};
+$('#selCopy').onclick = async () => {
+  const list = selected();
+  if (!list.length) return toast('לא נבחרו לידים עם מייל', true);
+  const ok = await copyText([...new Set(list.map(l => l.email))].join(', '));
+  toast(ok ? `הועתקו ${list.length} מיילים — הדבק בשדה הנמענים` : 'ההעתקה נכשלה', !ok);
+};
+$('#selCsv').onclick = () => {
+  const list = selected();
+  if (!list.length) return toast('לא נבחרו לידים עם מייל', true);
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const rows = [['שם', 'מייל', 'טלפון', 'סטטוס', 'סוג לקוח', 'תאריך פנייה'].map(q).join(',')]
+    .concat(list.map(l => [l.name, l.email, prettyPhone(l.phone), STATUS[l.status], TYPE[l.customerType] || '', fmtDate(new Date(inq(l)))].map(q).join(',')));
+  const blob = new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });   // BOM → Hebrew opens right in Excel
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `tador-leads-emails-${toInputDate(new Date())}.csv`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast(`הורד קובץ עם ${list.length} לידים`);
+};
 
 // ══════════════ Modal ══════════════
 function modal(html, onOpen) {
