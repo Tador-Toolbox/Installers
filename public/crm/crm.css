@@ -108,6 +108,7 @@ textarea.inp{resize:vertical;min-height:84px}
 .head-btns{display:flex;gap:8px;flex-shrink:0}
 #exportBtn.on{background:var(--black);color:#fff;border-color:var(--black)}
 .sel-bar{position:sticky;top:58px;z-index:15;max-width:980px;margin:0 auto 10px;background:#fff;border:2px solid var(--black);border-radius:12px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.btn-green{background:var(--green);color:#fff}
 .sel-info{font-size:13.5px;font-weight:600}
 .sel-btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .sel-btns .btn{padding:8px 12px;font-size:13px}

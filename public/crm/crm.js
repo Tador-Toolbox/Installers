@@ -250,7 +250,7 @@ function leadRow(l) {
   const stale = l.lastCallAt && daysSince(l.lastCallAt) >= 7 && !CLOSED.includes(l.status);
   const typeLbl = l.customerType ? TYPE[l.customerType] : 'סוג לקוח?';
   const pick = S.selecting
-    ? `<label class="pick ${l.email ? '' : 'no-mail'}" title="${l.email ? 'בחר לייצוא' : 'אין מייל לליד הזה'}"><input type="checkbox" data-act="sel" ${S.sel.has(l.id) ? 'checked' : ''} ${l.email ? '' : 'disabled'}/></label>` : '';
+    ? `<label class="pick" title="בחר"><input type="checkbox" data-act="sel" ${S.sel.has(l.id) ? 'checked' : ''}/></label>` : '';
   return `<div class="${cls} ${S.sel.has(l.id) ? 'picked' : ''}" data-id="${l.id}">
     <div class="r1">
       ${pick}<button class="chk ${mark}" data-act="chk" title="סמן שיחה">${mark === 'ok' ? '✓' : mark === 'na' ? '✕' : ''}</button>
@@ -351,9 +351,24 @@ async function deleteLead(l) {
 // Example: tick 3 leads (2 with email) → "📋 העתק מיילים" copies "a@x.com, b@y.co.il" → paste into Gmail To/BCC
 const selected = () => S.leads.filter(l => S.sel.has(l.id) && l.email);
 function updateSelBar() {
+  $('#selHandled').textContent = S.view === 'handled' ? '↩ החזר ללידים' : '✔ סמן כטופל';
   $('#selCount').textContent = S.sel.size;
   $('#selMail').textContent = selected().length;
 }
+// "✔ סמן כטופל" on every ticked lead (in the "טופלו" tab the same button returns them: "↩ החזר ללידים")
+$('#selHandled').onclick = async () => {
+  const toHandled = S.view !== 'handled';
+  const ids = [...S.sel].filter(id => { const l = S.leads.find(x => x.id === id); return l && !!l.handled !== toHandled; });
+  if (!ids.length) return toast('לא נבחרו לידים', true);
+  if (!confirm(toHandled ? `לסמן ${ids.length} לידים כטופלו?` : `להחזיר ${ids.length} לידים ללידים הפעילים?`)) return;
+  let ok = 0, fail = 0;
+  for (const id of ids) {   // one by one — each gets its own history line
+    try { const nl = await api(`/leads/${id}`, { method: 'PUT', body: { handled: toHandled } }); const i = S.leads.findIndex(x => x.id === id); if (i >= 0) S.leads[i] = nl; ok++; }
+    catch (_) { fail++; }
+  }
+  S.sel.clear(); updateSelBar(); renderLeads();
+  toast(fail ? `${ok} עודכנו, ${fail} נכשלו` : (toHandled ? `${ok} לידים הועברו לטופלו` : `${ok} לידים הוחזרו`), !!fail);
+};
 function setSelecting(on) {
   S.selecting = on; if (!on) S.sel.clear();
   $('#selBar').classList.toggle('hidden', !on);
@@ -364,7 +379,7 @@ $('#exportBtn').onclick = () => setSelecting(!S.selecting);
 $('#selDone').onclick = () => setSelecting(false);
 $('#selNone').onclick = () => { S.sel.clear(); updateSelBar(); renderLeads(); };
 $('#selAll').onclick = () => {   // every lead currently shown (after search / filters) that has an email
-  sorted(S.leads.filter(matches)).forEach(l => { if (l.email) S.sel.add(l.id); });
+  sorted(S.leads.filter(matches)).forEach(l => S.sel.add(l.id));
   updateSelBar(); renderLeads();
 };
 $('#selCopy').onclick = async () => {
@@ -706,7 +721,7 @@ $('#tabs').addEventListener('click', e => {
   const t = b.dataset.tab, isLeads = t === 'leads' || t === 'handled';
   $('#tab-leads').classList.toggle('hidden', !isLeads);
   $('#tab-users').classList.toggle('hidden', t !== 'users');
-  if (isLeads) { S.view = t === 'handled' ? 'handled' : 'active'; S.quick = ''; renderLeads(); }
+  if (isLeads) { S.view = t === 'handled' ? 'handled' : 'active'; S.quick = ''; S.sel.clear(); updateSelBar(); renderLeads(); }
   if (b.dataset.tab === 'users') loadUsers();
 });
 
