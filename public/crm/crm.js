@@ -143,7 +143,8 @@ $('#refreshBtn').onclick = async () => { await loadAll(); toast('עודכן'); }
 // ══════════════ Data ══════════════
 async function loadAll() {
   try {
-    const [leads, reps] = await Promise.all([api('/leads'), api('/reps')]);
+    const [leads, reps, tasks] = await Promise.all([api('/leads'), api('/reps'), api('/tasks').catch(() => [])]);
+    S.tasks = tasks; renderTasks();
     S.leads = leads; S.reps = reps;
     fillRepFilter();
     renderLeads();
@@ -165,10 +166,6 @@ function fillRepFilter() {
 // ══════════════ Filters / sort ══════════════
 const F = { q: '', type: '', status: 'open', stale: 0, rep: '', sort: 'follow' };
 $('#fSearch').addEventListener('input', e => { F.q = e.target.value.trim().toLowerCase(); renderLeads(); });
-$('#fType').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  $$('#fType button').forEach(x => x.classList.toggle('on', x === b)); F.type = b.dataset.v; renderLeads();
-});
 $('#fStatus').onchange = e => { F.status = e.target.value; renderLeads(); };
 $('#fStale').onchange = e => { F.stale = +e.target.value; renderLeads(); };
 $('#fRep').onchange = e => { F.rep = e.target.value; renderLeads(); };
@@ -177,7 +174,6 @@ $('#moreBtn').onclick = () => { const f = $('.filters'); f.classList.toggle('ope
 
 function matches(l) {
   if (!!l.handled !== (S.view === 'handled')) return false;   // main list ↔ "טופלו" tab
-  if (F.type && l.customerType !== F.type) return false;
   if (F.status === 'open' && S.view === 'active' && CLOSED.includes(l.status)) return false;
   if (F.status && F.status !== 'open' && l.status !== F.status) return false;
   // "not spoken X+ days": counts the last call, or the creation date if never called
@@ -256,7 +252,6 @@ function leadRow(l) {
       ${pick}<button class="chk ${mark}" data-act="chk" title="סמן שיחה">${mark === 'ok' ? '✓' : mark === 'na' ? '✕' : ''}</button>
       <div class="r1-name">
         <button class="open" data-act="open">${esc(l.name)}</button>
-        <button class="tag type ${l.customerType || 'none'}" data-act="type" title="לחץ להחלפה: פרטי / מתקין">${typeLbl}</button>
         ${isAdmin ? `<button class="tag rep ${l.assigneeNames.length ? '' : 'none'}" data-act="assign" title="עריכת שיוך סוכנים">👤 ${l.assigneeNames.length ? esc(l.assigneeNames.join(', ')) : 'שייך סוכן'}</button>` : ''}
       </div>
       <label class="st-wrap"><span>סטטוס פנייה</span>
@@ -721,8 +716,56 @@ $('#tabs').addEventListener('click', e => {
   const t = b.dataset.tab, isLeads = t === 'leads' || t === 'handled';
   $('#tab-leads').classList.toggle('hidden', !isLeads);
   $('#tab-users').classList.toggle('hidden', t !== 'users');
+  $('#tab-tasks').classList.toggle('hidden', t !== 'tasks');
+  if (t === 'tasks') loadTasks();
   if (isLeads) { S.view = t === 'handled' ? 'handled' : 'active'; S.quick = ''; S.sel.clear(); updateSelBar(); renderLeads(); }
   if (b.dataset.tab === 'users') loadUsers();
+});
+
+// ══════════════ Tasks ("יומן") ══════════════
+// Example: "לשלוח הצעת מחיר לקובי" + 10/12 → shows "📅 10/12/26"; tap ✓ → it's done and deleted
+S.tasks = [];
+async function loadTasks() {
+  try { S.tasks = await api('/tasks'); renderTasks(); } catch (e) { if (e.status !== 401) toast(e.message, true); }
+}
+function taskDue(t) {
+  if (!t.dueAt) return { cls: '', txt: '' };
+  const d = dayStart(new Date(t.dueAt)).getTime(), today = dayStart(new Date()).getTime();
+  if (d < today) return { cls: 'late', txt: '⚠ ' + fmtDate(new Date(t.dueAt)) };
+  if (d === today) return { cls: 'today', txt: '⏰ היום' };
+  if (d === today + 86400000) return { cls: '', txt: 'מחר' };
+  return { cls: '', txt: '📅 ' + fmtDate(new Date(t.dueAt)) };
+}
+function renderTasks() {
+  // dated tasks first (earliest on top), then undated by newest
+  const list = [...S.tasks].sort((a, b) => (a.dueAt ? new Date(a.dueAt) : Infinity) - (b.dueAt ? new Date(b.dueAt) : Infinity) || new Date(b.createdAt) - new Date(a.createdAt));
+  const due = S.tasks.filter(t => t.dueAt && dayStart(new Date(t.dueAt)) <= dayStart(new Date())).length;
+  $('#taskCount').textContent = due || '';
+  $('#taskList').innerHTML = list.length ? list.map(t => { const d = taskDue(t); return `
+    <div class="task ${d.cls}" data-id="${t.id}">
+      <button class="task-done" data-act="done" title="סיימתי — מחק">✓</button>
+      <div class="task-text">${esc(t.text)}</div>
+      ${d.txt ? `<span class="task-due ${d.cls}">${d.txt}</span>` : ''}
+    </div>`; }).join('') : '<div class="empty">אין מטלות פתוחות 🎉<br/>כתוב מטלה למעלה ולחץ "הוסף".</div>';
+}
+$('#taskForm').onsubmit = async e => {
+  e.preventDefault();
+  const text = $('#taskText').value.trim(); if (!text) return $('#taskText').focus();
+  const d = $('#taskDate').value;
+  try {
+    S.tasks.push(await api('/tasks', { method: 'POST', body: { text, dueAt: d ? new Date(d + 'T12:00').toISOString() : null } }));
+    $('#taskText').value = ''; $('#taskDate').value = ''; renderTasks(); $('#taskText').focus();
+  } catch (err) { toast(err.message, true); }
+};
+$('#taskList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-act="done"]'); if (!b) return;
+  const row = b.closest('.task'), id = row.dataset.id;
+  row.classList.add('leaving');
+  try {
+    await api(`/tasks/${id}`, { method: 'DELETE' });
+    setTimeout(() => { S.tasks = S.tasks.filter(t => t.id !== id); renderTasks(); }, 250);
+    toast('המטלה הושלמה ✓');
+  } catch (err) { row.classList.remove('leaving'); toast(err.message, true); }
 });
 
 // ══════════════ Users (admin) ══════════════
