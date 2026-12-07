@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" href="/crm/icons/icon-192.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="/crm/crm.css?v=1.11.0"/>
+<link rel="stylesheet" href="/crm/crm.css?v=1.12.0"/>
 </head>
 <body>
 
@@ -42,6 +42,7 @@
     <nav class="tabs" id="tabs">
       <button class="tab active" data-tab="leads">לידים</button>
       <button class="tab" data-tab="handled">טופלו <span class="tab-count" id="handledCount"></span></button>
+      <button class="tab" data-tab="tasks">יומן <span class="tab-count" id="taskCount"></span></button>
       <button class="tab admin-only" data-tab="users">אנשי מכירות</button>
     </nav>
     <div class="top-actions">
@@ -80,11 +81,6 @@
         <input class="inp" id="fSearch" type="search" placeholder="🔍 חיפוש שם / טלפון / מייל / הערות"/>
       </div>
       <button class="btn btn-ghost more-btn" id="moreBtn" type="button">סינון ומיון ▾</button>
-      <div class="seg" id="fType">
-        <button class="on" data-v="">הכל</button>
-        <button data-v="installer">מתקינים</button>
-        <button data-v="private">פרטיים</button>
-      </div>
       <select class="inp sel more" id="fStatus">
         <option value="open">סטטוס: פתוחים</option>
         <option value="">סטטוס: הכל</option>
@@ -113,6 +109,16 @@
     <div id="leadList" class="lead-list"></div>
   </main>
 
+  <!-- ═══ Tasks tab ("יומן") ═══ -->
+  <main id="tab-tasks" class="page hidden">
+    <form class="task-add" id="taskForm" autocomplete="off">
+      <input class="inp" id="taskText" placeholder="מטלה חדשה… למשל: לשלוח הצעת מחיר לקובי" maxlength="500"/>
+      <input class="inp" id="taskDate" type="date" title="תאריך (לא חובה)"/>
+      <button class="btn btn-red" type="submit">＋ הוסף</button>
+    </form>
+    <div id="taskList" class="task-list"></div>
+  </main>
+
   <!-- ═══ Users tab (admin) ═══ -->
   <main id="tab-users" class="page hidden">
     <div class="page-head">
@@ -122,7 +128,7 @@
     <div id="userList" class="user-list"></div>
   </main>
 
-  <footer class="foot">Tador Leads v1.11.0</footer>
+  <footer class="foot">Tador Leads v1.12.0</footer>
 </div>
 
 <!-- Modal shell -->
@@ -135,7 +141,7 @@
 
 <div id="toast" class="toast"></div>
 
-<script src="/crm/crm.js?v=1.11.0"></script>
-<script src="/crm/pwa.js?v=1.11.0"></script>
+<script src="/crm/crm.js?v=1.12.0"></script>
+<script src="/crm/pwa.js?v=1.12.0"></script>
 </body>
 </html>

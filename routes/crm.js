@@ -3,7 +3,7 @@
 // Admin logs in with the existing site Admin account; sales reps are CrmUser docs.
 const express = require('express');
 const { Admin } = require('../db');
-const { CrmUser, CrmLead, STATUSES, normalizePhone, assigneeIds } = require('../lib/crm-models');
+const { CrmUser, CrmLead, CrmTask, STATUSES, normalizePhone, assigneeIds } = require('../lib/crm-models');
 
 const router = express.Router();
 // '' is allowed (no email). Example: ' Dana@Mail.co.il ' → 'dana@mail.co.il'; 'dana@' → null (invalid)
@@ -401,6 +401,27 @@ router.get('/leads/:id/ics', requireUser, wrap(async (req, res) => {
   res.set('Content-Type', 'text/calendar; charset=utf-8');
   res.set('Content-Disposition', `inline; filename="followup-${lead.phone}.ics"`);
   res.send(ics);
+}));
+
+// ═══ Tasks ("יומן") — own tasks only ═══════════════════════════════════════
+const taskOut = t => ({ id: t._id, text: t.text, dueAt: t.dueAt, createdAt: t.createdAt });
+router.get('/tasks', requireUser, wrap(async (req, res) => {
+  const tasks = await CrmTask.find({ ownerId: me(req).id });
+  res.json(tasks.map(taskOut));
+}));
+router.post('/tasks', requireUser, wrap(async (req, res) => {
+  const text = String(req.body.text || '').trim().slice(0, 500);
+  if (!text) return res.status(400).json({ error: 'המטלה ריקה' });
+  const dueAt = req.body.dueAt ? new Date(req.body.dueAt) : null;
+  if (dueAt && isNaN(dueAt)) return res.status(400).json({ error: 'תאריך לא תקין' });
+  const t = await CrmTask.create({ ownerId: me(req).id, text, dueAt });
+  res.json(taskOut(t));
+}));
+router.delete('/tasks/:id', requireUser, wrap(async (req, res) => {   // done → removed
+  const t = await CrmTask.findById(req.params.id);
+  if (!t || t.ownerId !== me(req).id) return res.status(404).json({ error: 'מטלה לא נמצאה' });
+  await CrmTask.findByIdAndDelete(t._id);
+  res.json({ ok: true });
 }));
 
 // ═══ Debug (admin, read-only) ═══════════════════════════════════════════════

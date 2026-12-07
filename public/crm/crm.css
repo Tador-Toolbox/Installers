@@ -108,6 +108,19 @@ textarea.inp{resize:vertical;min-height:84px}
 .head-btns{display:flex;gap:8px;flex-shrink:0}
 #exportBtn.on{background:var(--black);color:#fff;border-color:var(--black)}
 .sel-bar{position:sticky;top:58px;z-index:15;max-width:980px;margin:0 auto 10px;background:#fff;border:2px solid var(--black);border-radius:12px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.task-add{display:flex;gap:8px;max-width:980px;margin:0 auto 12px}
+.task-add #taskText{flex:1}
+.task-add #taskDate{width:auto;flex:0 0 auto}
+.task-list{display:flex;flex-direction:column;gap:8px;max-width:980px;margin:0 auto}
+.task{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;display:flex;align-items:center;gap:12px;border-right:4px solid transparent;transition:opacity .25s,transform .25s}
+.task.today{border-right-color:var(--orange);background:var(--orange-bg)}
+.task.late{border-right-color:var(--late);background:var(--late-bg)}
+.task.leaving{opacity:0;transform:translateX(-30px)}
+.task-done{width:30px;height:30px;flex-shrink:0;border-radius:8px;border:2px solid #C4C4C8;background:#fff;color:transparent;font-weight:900;font-size:17px}
+.task-done:hover,.task.leaving .task-done{background:var(--green);border-color:var(--green);color:#fff}
+.task-text{flex:1;font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.task-due{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}
+.task-due.today{color:#B45309}.task-due.late{color:var(--late)}
 .btn-green{background:var(--green);color:#fff}
 .sel-info{font-size:13.5px;font-weight:600}
 .sel-btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -234,6 +247,9 @@ textarea.inp{resize:vertical;min-height:84px}
   .icon-btn .lbl{display:none}
   .who{display:none}
   .page{padding:10px}
+  .task-add{flex-wrap:wrap}
+  .task-add #taskText{flex:1 1 100%}
+  .task-add #taskDate{flex:1}
   .page-head{align-items:flex-start;flex-wrap:wrap}
   .head-btns{width:100%}
   .head-btns .btn{flex:1}
