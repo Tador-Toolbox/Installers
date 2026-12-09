@@ -5,8 +5,9 @@ const MongoStore = require('connect-mongo');
 const path       = require('path');
 
 require('./db');
-const { Installer, Designer } = require('./db');
+const { Installer, Designer, Restaurant } = require('./db');
 const apiRouter        = require('./routes/api');
+const restaurantRouter = require('./routes/restaurant-api');
 const designerApiRouter = require('./routes/designer-api');
 const { makeT, localizeDesigner } = require('./lib/designer-i18n');
 
@@ -36,6 +37,7 @@ app.get('/api/ping', (req, res) => res.json({ ok: true, time: new Date().toISOSt
 
 app.use('/api', apiRouter);
 app.use('/api', designerApiRouter);
+app.use('/api', restaurantRouter);
 
 // Sales CRM (separate module: lib/crm-models.js, routes/crm.js, public/crm/)
 app.use('/crm/api', require('./routes/crm'));
@@ -77,7 +79,7 @@ app.get('/designer-login', (req, res) => {
 // ─── Designer Public Landing Pages ───────────────────────────────────────────
 
 // Words that can never be a designer short link (they are real pages of the site)
-const RESERVED = ['admin','dashboard','api','favicon.ico','assets','designer-dashboard','designer-login','d','he','en','uploads','public','crm'];
+const RESERVED = ['admin','dashboard','api','favicon.ico','assets','designer-dashboard','designer-login','d','he','en','uploads','public','crm','restaurant'];
 
 // Share-preview image (WhatsApp / Facebook): the main (hero) image, cropped to 1200x630
 function shareImage(d) {
@@ -137,10 +139,30 @@ app.get('/:short/he', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+// ─── Restaurant Public Landing Pages ─────────────────────────────────────────
+// installers.co.il/restaurant/<slug> — its own namespace, so a restaurant can
+// never collide with an installer slug or a designer short link.
+
+app.get('/restaurant/:slug', async (req, res, next) => {
+  try {
+    const restaurant = await Restaurant.findOne({
+      slug:     req.params.slug.toLowerCase(),
+      isActive: true
+    });
+    if (!restaurant) return res.status(404).render('404');
+
+    const origin = `https://${req.get('host')}`;
+    res.render('landing-restaurant', {
+      r: restaurant,
+      page: { canonical: `${origin}/restaurant/${restaurant.slug}` }
+    });
+  } catch (e) { next(e); }
+});
+
 // ─── Installer Public Landing Pages ──────────────────────────────────────────
 
 app.get('/:slug', async (req, res, next) => {
-  const skip = ['admin','dashboard','api','favicon.ico','assets','designer-dashboard','designer-login','d','crm'];
+  const skip = ['admin','dashboard','api','favicon.ico','assets','designer-dashboard','designer-login','d','crm','restaurant'];
   if (skip.includes(req.params.slug)) return next();
 
   try {

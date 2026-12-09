@@ -216,6 +216,72 @@ const OrderSchema = new mongoose.Schema({
   createdAt:      { type: Date, default: Date.now }
 });
 
+// ─── Restaurant Schema ────────────────────────────────────────────
+// A restaurant is the third tenant type, next to Installer and Designer.
+// It has no login: the page is a campaign landing page we run for the business,
+// so everything is managed from the admin panel and the page is noindex by default.
+
+const TrayRollSchema = new mongoose.Schema({
+  name:  { type: String, default: '' },
+  image: { url: String, publicId: String }
+}, { _id: false });
+
+const TraySchema = new mongoose.Schema({
+  name:  { type: String, required: true },
+  desc:  { type: String, default: '' },
+  price: { type: String, default: '' },
+  note:  { type: String, default: '' },          // the small line under the price, e.g. "כולל רטבים"
+  image: { url: String, publicId: String },
+  rolls: [TrayRollSchema]                        // the small pictures under each tray
+});
+
+const DishSchema = new mongoose.Schema({
+  name:  { type: String, required: true },
+  price: { type: String, default: '' },
+  image: { url: String, publicId: String }
+});
+
+const RestaurantSchema = new mongoose.Schema({
+  slug:         { type: String, required: true, unique: true, lowercase: true, trim: true },
+  name:         { type: String, required: true },          // e.g. אצה
+  branch:       { type: String, default: '' },             // e.g. ביג קסטינה
+  tagline:      { type: String, default: '' },
+  about:        { type: String, default: '' },
+
+  phone:        { type: String, default: '' },
+  whatsapp:     { type: String, default: '' },
+  address:      { type: String, default: '' },
+  mapUrl:       { type: String, default: '' },
+  hours:        { type: String, default: '' },             // free text, line breaks kept
+
+  // where the order actually happens — these are other people's systems, we only link out
+  orderUrl:     { type: String, default: '' },
+  orderLabel:   { type: String, default: 'הזמנה מקדימה' },
+  woltUrl:      { type: String, default: '' },
+  woltLabel:    { type: String, default: 'הזמנה בוולט' },
+
+  heroVideo:    { url: String, publicId: String },
+  heroPoster:   { url: String, publicId: String },
+  logo:         { url: String, publicId: String },
+
+  trays:        [TraySchema],
+  dishes:       [DishSchema],
+  gallery:       [{ url: String, publicId: String }],
+
+  accent:       { type: String, enum: ['gold','red'], default: 'gold' },
+  pixelId:      { type: String, default: '' },             // Meta pixel for the campaign
+  noindex:      { type: Boolean, default: true },          // a campaign page must not compete with the brand's own site
+  isActive:     { type: Boolean, default: true },
+  createdAt:    { type: Date, default: Date.now }
+});
+
+const RestaurantClickSchema = new mongoose.Schema({
+  restaurantId:   { type: mongoose.Schema.Types.ObjectId, ref: 'Restaurant', required: true },
+  restaurantSlug: { type: String, required: true },
+  type:           { type: String, default: '' },           // order_site / order_wolt / order_sticky / call / waze
+  createdAt:      { type: Date, default: Date.now }
+});
+
 // ─── Models ───────────────────────────────────────────────────────
 
 const Installer          = mongoose.model('Installer', InstallerSchema);
@@ -226,6 +292,8 @@ const Admin              = mongoose.model('Admin', AdminSchema);
 const ClickEvent         = mongoose.model('ClickEvent', ClickEventSchema);
 const DesignerClickEvent = mongoose.model('DesignerClickEvent', DesignerClickEventSchema);
 const Order              = mongoose.model('Order', OrderSchema);
+const Restaurant         = mongoose.model('Restaurant', RestaurantSchema);
+const RestaurantClick    = mongoose.model('RestaurantClick', RestaurantClickSchema);
 
 // ─── Seed Admin ───────────────────────────────────────────────────
 
@@ -246,4 +314,4 @@ async function seedAdmin() {
 
 setTimeout(seedAdmin, 2000);
 
-module.exports = { Installer, Designer, Lead, DesignerLead, Admin, ClickEvent, DesignerClickEvent, Order };
+module.exports = { Installer, Designer, Lead, DesignerLead, Admin, ClickEvent, DesignerClickEvent, Order, Restaurant, RestaurantClick };
