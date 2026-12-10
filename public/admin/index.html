@@ -440,6 +440,10 @@ tr:hover td{background:rgba(255,255,255,0.02)}
         <label>Slug (כתובת) *</label>
         <input id="rSlug" placeholder="atza-kastina" onkeyup="slugifyRestaurant(this)"/>
       </div>
+      <div class="form-row">
+        <div class="form-group"><label>שם משתמש לבעל המסעדה (לא חובה)</label><input id="rUser" dir="ltr" autocapitalize="none" placeholder="atza"/></div>
+        <div class="form-group"><label>סיסמה (לא חובה)</label><input id="rPass" dir="ltr" placeholder="לפחות 6 תווים"/></div>
+      </div>
       <div style="margin-bottom:16px;background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:12px 16px;font-size:0.85rem">
         <span style="color:var(--muted)">הדף הציבורי: </span>
         <span style="color:var(--gold);font-family:monospace" id="rSlugPreview">/restaurant/<em>slug</em></span>
@@ -531,6 +535,29 @@ tr:hover td{background:rgba(255,255,255,0.02)}
     <div class="modal-actions">
       <button class="btn btn-outline" onclick="closeModal('dResetModal')">ביטול</button>
       <button class="btn btn-gold" onclick="doDesignerReset()">💾 שמור שינויים</button>
+    </div>
+  </div>
+</div>
+
+<!-- Restaurant Access Modal (owner login) -->
+<div class="modal-bg" id="rAccessModal">
+  <div class="modal">
+    <div class="modal-title">🔐 גישה לבעל המסעדה — <span id="rAccessName"></span></div>
+    <input type="hidden" id="rAccessId"/>
+    <div style="color:var(--muted);font-size:0.82rem;margin-bottom:14px">בעל המסעדה נכנס ב-<span style="font-family:monospace;color:var(--gold)">/restaurant-login</span> ועורך את התוכן של הדף שלו. הגדרות הקמפיין נשארות אצלך.</div>
+    <div class="form-group" style="margin-bottom:14px">
+      <label>שם משתמש</label>
+      <input type="text" id="rAccessUser" dir="ltr" autocapitalize="none" placeholder="atza"/>
+    </div>
+    <div class="form-group" style="margin-bottom:14px">
+      <label id="rAccessPassLabel">סיסמה</label>
+      <input type="text" id="rAccessPass" dir="ltr" placeholder="לפחות 6 תווים"/>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('rAccessModal')">ביטול</button>
+      <button class="btn btn-outline" onclick="copyRestaurantAccess()">📋 העתק פרטי כניסה</button>
+      <button class="btn btn-red" id="rAccessRemove" onclick="removeRestaurantAccess()">🚫 בטל גישה</button>
+      <button class="btn btn-gold" onclick="saveRestaurantAccess()">💾 שמור</button>
     </div>
   </div>
 </div>
@@ -1395,9 +1422,12 @@ async function createRestaurant(){
   });
   const d = await r.json();
   if(!r.ok) return alert(d.error || 'שגיאה');
-  document.getElementById('rName').value = '';
-  document.getElementById('rSlug').value = '';
-  document.getElementById('rBranch').value = '';
+  const rUser = document.getElementById('rUser').value.trim(), rPass = document.getElementById('rPass').value.trim();
+  if(rUser){
+    const a = await putRestaurantAccess(d.restaurant._id, rUser, rPass);
+    if(!a.ok) alert('המסעדה נוצרה, אבל הגישה לא נשמרה: ' + (a.data.error || 'שגיאה'));
+  }
+  ['rName','rSlug','rBranch','rUser','rPass'].forEach(id => { document.getElementById(id).value = ''; });
   await loadRestaurants();
   editRestaurant(d.restaurant._id);
 }
@@ -1418,13 +1448,76 @@ async function loadRestaurants(){
         <div class="actions">
           <a href="/restaurant/${reEsc(x.slug)}" target="_blank" class="btn btn-outline btn-sm" title="דף ציבורי">👁️</a>
           <a href="/restaurant-dashboard" target="_blank" class="btn btn-outline btn-sm" title="פאנל בעל המסעדה (נכנסים עם הפרטים שלו)">🖥️</a>
-          <button class="btn btn-blue btn-sm" title="גישה לבעל המסעדה — שם משתמש וסיסמה" onclick="editRestaurant('${x._id}', true)">🔐</button>
+          <button class="btn btn-blue btn-sm" title="גישה לבעל המסעדה — שם משתמש וסיסמה" onclick="openRestaurantAccessModal('${x._id}')">🔐</button>
           <button class="btn btn-outline btn-sm" title="עריכה" onclick="editRestaurant('${x._id}')">✏️</button>
           <button class="btn ${x.isActive?'btn-red':'btn-green'} btn-sm" title="${x.isActive?'השהה את הדף':'הפעל את הדף'}" onclick="toggleRestaurant('${x._id}')">${x.isActive?'⏸':'▶'}</button>
           <button class="btn btn-red btn-sm" title="מחיקה" onclick="deleteRestaurant('${x._id}','${reEsc(x.name)}')">🗑️</button>
         </div>
       </td>
     </tr>`).join('') || '<tr><td colspan="7" style="color:var(--muted)">אין עדיין מסעדות</td></tr>';
+}
+
+/* ── Restaurant owner access (same flow as the designer 🔐) ─────── */
+function openRestaurantAccessModal(id){
+  const x = allRestaurants.find(v => v._id === id);
+  if(!x) return;
+  document.getElementById('rAccessId').value = id;
+  document.getElementById('rAccessName').textContent = x.name;
+  document.getElementById('rAccessUser').value = x.username || '';
+  document.getElementById('rAccessPass').value = '';
+  document.getElementById('rAccessPassLabel').textContent = x.username ? 'סיסמה חדשה (השאר ריק לשמור קיימת)' : 'סיסמה';
+  document.getElementById('rAccessRemove').style.display = x.username ? '' : 'none';
+  document.getElementById('rAccessModal').classList.add('open');
+}
+document.getElementById('rAccessModal').addEventListener('click',function(e){ if(e.target===this) closeModal('rAccessModal'); });
+
+async function putRestaurantAccess(id, username, password){
+  const r = await fetch('/api/admin/restaurants/'+id+'/credentials',{
+    method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ username, password })
+  });
+  const d = await r.json();
+  return { ok: r.ok, data: d };
+}
+
+async function saveRestaurantAccess(){
+  const id = document.getElementById('rAccessId').value;
+  const username = document.getElementById('rAccessUser').value.trim();
+  const password = document.getElementById('rAccessPass').value.trim();
+  if(!username) return toast('צריך שם משתמש','error');
+  const res = await putRestaurantAccess(id, username, password);
+  if(!res.ok) return toast(res.data.error || 'שגיאה','error');
+  toast('✅ הגישה נשמרה');
+  await loadRestaurants();
+  if(password) openRestaurantAccessModalKeepPass(id, username, password);
+  else closeModal('rAccessModal');
+}
+/* after saving a new password keep it on screen so it can be copied and sent */
+function openRestaurantAccessModalKeepPass(id, username, password){
+  openRestaurantAccessModal(id);
+  document.getElementById('rAccessUser').value = username;
+  document.getElementById('rAccessPass').value = password;
+}
+
+async function removeRestaurantAccess(){
+  if(!confirm('לבטל את הגישה של בעל המסעדה? הוא לא יוכל להיכנס יותר.')) return;
+  const id = document.getElementById('rAccessId').value;
+  const res = await putRestaurantAccess(id, '', '');
+  if(!res.ok) return toast(res.data.error || 'שגיאה','error');
+  closeModal('rAccessModal');
+  toast('✅ הגישה בוטלה');
+  loadRestaurants();
+}
+
+function copyRestaurantAccess(){
+  const u = document.getElementById('rAccessUser').value.trim();
+  const p = document.getElementById('rAccessPass').value.trim();
+  if(!u) return toast('אין עדיין שם משתמש','error');
+  const name = document.getElementById('rAccessName').textContent;
+  const text = 'כניסה לניהול הדף של '+name+':\n'+location.origin+'/restaurant-login\nשם משתמש: '+u+'\nסיסמה: '+(p || '(הסיסמה שנקבעה)');
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
+    () => toast('✅ הועתק'),
+    () => prompt('העתק ידנית:', text)
+  );
 }
 
 async function toggleRestaurant(id){
@@ -1446,7 +1539,7 @@ async function deleteRestaurant(id, name){
 
 function reEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
-async function editRestaurant(id, focusAccess){
+async function editRestaurant(id){
   const res = await fetch('/api/admin/restaurants/'+id);
   const d = await res.json();
   if(!res.ok) return alert(d.error || 'שגיאה');
@@ -1456,10 +1549,6 @@ async function editRestaurant(id, focusAccess){
   document.getElementById('reSub').innerHTML = '<a href="/restaurant/'+reEsc(reCurrent.slug)+'" target="_blank" style="color:var(--gold)">/restaurant/'+reEsc(reCurrent.slug)+' ↗</a> &nbsp;·&nbsp; קליקים: '+clicks;
   showPage('restaurant-edit');
   renderRestaurantForm();
-  if(focusAccess){
-    const card = document.getElementById('reAccess');
-    if(card){ card.scrollIntoView({behavior:'smooth', block:'center'}); const u = document.getElementById('re-username'); if(u) u.focus(); }
-  }
 }
 
 function reField(label, key, ph, type){
@@ -1584,57 +1673,10 @@ function renderRestaurantForm(){
       <label style="display:block"><input type="checkbox" id="re-isActive"${r.isActive?' checked':''}/> הדף פעיל</label>
     </div>
 
-    <div class="card" id="reAccess" style="margin-top:14px">
-      <div style="font-weight:700;margin-bottom:6px">🔑 גישה לבעל המסעדה</div>
-      <div style="color:var(--muted);font-size:0.82rem;margin-bottom:12px">בעל המסעדה נכנס ב-<span style="font-family:monospace;color:var(--gold)">/restaurant-login</span> ועורך את התוכן של הדף שלו (פרטים, קישורים, מגשים, תמונות). הגדרות הקמפיין שלמעלה נשארות אצלך.${r.username ? ' · כניסה אחרונה: '+(r.lastLogin ? new Date(r.lastLogin).toLocaleString('he-IL') : 'עדיין לא') : ''}</div>
-      <div class="form-row">
-        <div class="form-group"><label>שם משתמש</label><input id="re-username" value="${reEsc(r.username||'')}" placeholder="atza" autocapitalize="none"/></div>
-        <div class="form-group"><label>סיסמה ${r.username ? '(ריק = לא לשנות)' : ''}</label><input id="re-password" placeholder="${r.username ? '••••••' : 'לפחות 6 תווים'}" autocomplete="new-password"/></div>
-      </div>
-      <button class="btn btn-gold" onclick="reSaveAccess()">${r.username ? '💾 עדכן גישה' : '➕ צור גישה'}</button>
-      <button class="btn btn-outline" onclick="reCopyAccess()">📋 העתק פרטי כניסה</button>
-      ${r.username ? '<button class="btn btn-outline" onclick="reRemoveAccess()">🚫 בטל גישה</button>' : ''}
-    </div>
-
     <div style="display:flex;gap:10px;margin:16px 0 40px">
       <button class="btn btn-gold" onclick="saveRestaurant()">💾 שמור</button>
       <button class="btn btn-outline" onclick="showPage('restaurants')">חזרה</button>
     </div>`;
-}
-
-/* owner login for this restaurant */
-async function reSaveAccess(){
-  const username = document.getElementById('re-username').value.trim();
-  const password = document.getElementById('re-password').value;
-  if(!username) return alert('צריך שם משתמש (או השתמש ב"בטל גישה")');
-  const r = await fetch('/api/admin/restaurants/'+reCurrent._id+'/credentials',{
-    method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ username, password })
-  });
-  const d = await r.json();
-  if(!r.ok) return alert(d.error || 'שגיאה');
-  reCurrent = d.restaurant;
-  renderRestaurantForm();
-  alert(password ? 'הגישה נשמרה. אפשר להעתיק את פרטי הכניסה.' : 'הגישה עודכנה (הסיסמה לא שונתה).');
-}
-async function reRemoveAccess(){
-  if(!confirm('לבטל את הגישה של בעל המסעדה? הוא לא יוכל להיכנס יותר.')) return;
-  const r = await fetch('/api/admin/restaurants/'+reCurrent._id+'/credentials',{
-    method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ username:'' })
-  });
-  const d = await r.json();
-  if(!r.ok) return alert(d.error || 'שגיאה');
-  reCurrent = d.restaurant;
-  renderRestaurantForm();
-}
-function reCopyAccess(){
-  const u = document.getElementById('re-username').value.trim();
-  const p = document.getElementById('re-password').value;
-  if(!u) return alert('אין עדיין שם משתמש');
-  const text = 'כניסה לניהול הדף של '+reCurrent.name+':\n'+location.origin+'/restaurant-login\nשם משתמש: '+u+'\nסיסמה: '+(p || '(הסיסמה שנקבעה)');
-  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
-    () => alert('הועתק. אפשר להדביק בוואטסאפ.'),
-    () => prompt('העתק ידנית:', text)
-  );
 }
 
 function collectRestaurant(){
