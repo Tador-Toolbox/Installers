@@ -12,6 +12,7 @@ const designerApiRouter = require('./routes/designer-api');
 const { makeT, localizeDesigner } = require('./lib/designer-i18n');
 
 const app = express();
+app.set('trust proxy', 1);   // behind Render's proxy: req.ip is the visitor, not the proxy
 
 // ─── Middleware ───────────────────────────────────────────────────────────────
 
@@ -76,10 +77,19 @@ app.get('/designer-login', (req, res) => {
   res.sendFile(path.join(__dirname, 'public/designer-login/index.html'));
 });
 
+// ─── Restaurant owner: login + dashboard ──────────────────────────────────────
+
+app.get('/restaurant-login', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public/restaurant-login/index.html'));
+});
+app.get('/restaurant-dashboard', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public/restaurant-dashboard/index.html'));
+});
+
 // ─── Designer Public Landing Pages ───────────────────────────────────────────
 
 // Words that can never be a designer short link (they are real pages of the site)
-const RESERVED = ['admin','dashboard','api','favicon.ico','assets','designer-dashboard','designer-login','d','he','en','uploads','public','crm','restaurant'];
+const RESERVED = ['admin','dashboard','api','favicon.ico','assets','designer-dashboard','designer-login','d','he','en','uploads','public','crm','restaurant','restaurant-login','restaurant-dashboard'];
 
 // Share-preview image (WhatsApp / Facebook): the main (hero) image, cropped to 1200x630
 function shareImage(d) {
@@ -162,7 +172,7 @@ app.get('/restaurant/:slug', async (req, res, next) => {
 // ─── Installer Public Landing Pages ──────────────────────────────────────────
 
 app.get('/:slug', async (req, res, next) => {
-  const skip = ['admin','dashboard','api','favicon.ico','assets','designer-dashboard','designer-login','d','crm','restaurant'];
+  const skip = ['admin','dashboard','api','favicon.ico','assets','designer-dashboard','designer-login','d','crm','restaurant','restaurant-login','restaurant-dashboard'];
   if (skip.includes(req.params.slug)) return next();
 
   try {

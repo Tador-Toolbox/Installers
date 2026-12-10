@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>ניהול דף המסעדה</title>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --bg:#0b0b0b; --card:#151515; --in:#1d1d1d; --gold:#d4a84b; --text:#ede9e2; --muted:#8a8278; --border:rgba(255,255,255,.09); --green:#4ade80; }
+    body { font-family:'Heebo',sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    .top { position:sticky; top:0; z-index:5; background:rgba(11,11,11,.95); backdrop-filter:blur(8px); border-bottom:1px solid var(--border); padding:12px 20px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+    .top h1 { font-size:1.05rem; font-weight:800; flex:1; min-width:140px; }
+    .top a { color:var(--gold); font-size:.85rem; text-decoration:none; }
+    .wrap { max-width:760px; margin:0 auto; padding:20px 16px 90px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:14px; }
+    .card h2 { font-size:1rem; font-weight:700; margin-bottom:12px; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; }
+    .fg { flex:1; min-width:180px; margin-bottom:12px; }
+    label { display:block; font-size:.78rem; color:var(--muted); margin-bottom:5px; font-weight:600; }
+    input, textarea { width:100%; padding:11px 13px; background:var(--in); border:1px solid var(--border); border-radius:8px; color:var(--text); font-family:inherit; font-size:.95rem; outline:none; }
+    input:focus, textarea:focus { border-color:var(--gold); }
+    .btn { padding:10px 16px; border-radius:99px; border:1px solid var(--border); background:transparent; color:var(--text); font-family:inherit; font-size:.9rem; font-weight:600; cursor:pointer; }
+    .btn.gold { background:var(--gold); color:#111; border-color:var(--gold); }
+    .btn.sm { padding:5px 11px; font-size:.8rem; }
+    .btn:disabled { opacity:.6; }
+    .slot { flex:1; min-width:130px; }
+    .slot .lbl { font-size:.75rem; color:var(--muted); margin-bottom:5px; }
+    .slot .box { aspect-ratio:4/3; border:1px dashed var(--border); border-radius:9px; overflow:hidden; background:var(--in); display:grid; place-items:center; color:var(--muted); font-size:.75rem; }
+    .slot img { width:100%; height:100%; object-fit:cover; }
+    .slot .btn { width:100%; margin-top:6px; }
+    .gal { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+    .gal > div { width:104px; }
+    .gal img { width:104px; height:104px; object-fit:cover; border-radius:8px; display:block; }
+    .gal .btn { width:100%; margin-top:4px; }
+    .muted { color:var(--muted); font-size:.85rem; }
+    .savebar { position:fixed; bottom:0; left:0; right:0; background:rgba(11,11,11,.96); border-top:1px solid var(--border); padding:12px 16px; display:flex; justify-content:center; gap:12px; align-items:center; z-index:6; }
+    .toast { position:fixed; top:70px; left:50%; transform:translateX(-50%); background:var(--green); color:#062; padding:9px 18px; border-radius:99px; font-weight:700; font-size:.9rem; display:none; z-index:20; }
+    .stats { display:flex; gap:10px; flex-wrap:wrap; }
+    .stat { background:var(--in); border-radius:9px; padding:9px 14px; font-size:.85rem; }
+    .stat b { color:var(--gold); font-size:1.1rem; margin-inline-start:4px; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <h1 id="title">ניהול דף המסעדה</h1>
+    <a id="viewLink" href="#" target="_blank">לדף שלי ↗</a>
+    <button class="btn sm" onclick="logout()">יציאה</button>
+  </div>
+  <div class="toast" id="toast"></div>
+  <div class="wrap" id="app"><div class="muted">טוען...</div></div>
+  <div class="savebar" id="savebar" style="display:none">
+    <button class="btn gold" onclick="save()">💾 שמור שינויים</button>
+  </div>
+
+<script>
+let R = null;
+
+function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.style.display='block'; setTimeout(()=>t.style.display='none',2200); }
+
+async function api(url, opts){
+  const r = await fetch(url, opts);
+  if (r.status === 401) { location.href = '/restaurant-login'; throw new Error('401'); }
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || 'שגיאה');
+  return d;
+}
+
+async function load(){
+  try {
+    const d = await api('/api/restaurant/me');
+    R = d.restaurant;
+    document.getElementById('title').textContent = R.name + (R.branch ? ' · ' + R.branch : '');
+    document.getElementById('viewLink').href = '/restaurant/' + R.slug;
+    document.getElementById('savebar').style.display = 'flex';
+    render(d.clicks || []);
+  } catch (e) { if (e.message !== '401') document.getElementById('app').textContent = e.message; }
+}
+
+function field(label, key, ph, area){
+  const v = R[key] == null ? '' : R[key];
+  return '<div class="fg"><label>'+label+'</label>' + (area
+    ? '<textarea id="f-'+key+'" rows="3" placeholder="'+esc(ph||'')+'">'+esc(v)+'</textarea>'
+    : '<input id="f-'+key+'" placeholder="'+esc(ph||'')+'" value="'+esc(v)+'"/>') + '</div>';
+}
+
+function slot(label, name, cur){
+  const has = cur && cur.url;
+  return '<div class="slot"><div class="lbl">'+label+'</div><div class="box">'
+    + (has ? '<img src="'+esc(cur.url)+'">' : 'אין תמונה') + '</div>'
+    + '<input type="file" style="display:none" id="up-'+name+'" onchange="upload(\''+name+'\', this)"/>'
+    + '<button class="btn sm" onclick="document.getElementById(\'up-'+name+'\').click()">העלאה</button></div>';
+}
+
+function render(clicks){
+  const names = { order_site:'אתר', order_wolt:'וולט', order_sticky:'כפתור צף', call:'התקשרות', waze:'ניווט' };
+  const stats = clicks.map(c => '<div class="stat">'+esc(names[c._id]||c._id||'—')+'<b>'+c.n+'</b></div>').join('')
+    || '<span class="muted">עדיין אין לחיצות</span>';
+
+  const trays = (R.trays||[]).map((t,i) => `
+    <div class="card" style="background:#111">
+      <div class="row">
+        <div class="fg"><label>שם המגש</label><input id="tray-${i}-name" value="${esc(t.name)}"/></div>
+        <div class="fg"><label>מחיר</label><input id="tray-${i}-price" value="${esc(t.price)}" placeholder="₪389"/></div>
+      </div>
+      <div class="row">
+        <div class="fg"><label>תיאור</label><input id="tray-${i}-desc" value="${esc(t.desc)}"/></div>
+        <div class="fg"><label>הערה מתחת למחיר</label><input id="tray-${i}-note" value="${esc(t.note)}"/></div>
+      </div>
+      <div class="row" style="margin-bottom:10px">
+        ${slot('תמונת המגש','tray:'+i, t.image)}
+        ${(t.rolls||[]).map((x,j) => slot('רול '+(j+1),'tray:'+i+':roll:'+j, x.image)).join('')}
+      </div>
+      <div class="row">${(t.rolls||[]).map((x,j) => '<div class="fg"><label>שם רול '+(j+1)+'</label><input id="tray-'+i+'-roll-'+j+'" value="'+esc(x.name)+'"/></div>').join('')}</div>
+      <button class="btn sm" onclick="mutate(b=>b.trays[${i}].rolls.push({name:''}))">+ רול</button>
+      <button class="btn sm" onclick="if(confirm('למחוק את המגש?'))mutate(b=>b.trays.splice(${i},1))">🗑️ מחק מגש</button>
+    </div>`).join('');
+
+  const dishes = (R.dishes||[]).map((x,i) => `
+    <div class="card" style="background:#111">
+      <div class="row">
+        <div class="fg"><label>שם</label><input id="dish-${i}-name" value="${esc(x.name)}"/></div>
+        <div class="fg"><label>מחיר</label><input id="dish-${i}-price" value="${esc(x.price)}"/></div>
+      </div>
+      <div class="row">${slot('תמונה','dish:'+i, x.image)}</div>
+      <button class="btn sm" style="margin-top:8px" onclick="if(confirm('למחוק?'))mutate(b=>b.dishes.splice(${i},1))">🗑️ מחק</button>
+    </div>`).join('');
+
+  const gallery = (R.gallery||[]).map((g,i) =>
+    '<div><img src="'+esc(g.url)+'"><button class="btn sm" onclick="delGallery('+i+')">🗑️</button></div>').join('');
+
+  document.getElementById('app').innerHTML = `
+    <div class="card"><h2>לחיצות על כפתורי ההזמנה</h2><div class="stats">${stats}</div></div>
+
+    <div class="card"><h2>פרטי המסעדה</h2>
+      <div class="row">${field('שם','name')}${field('סניף','branch')}</div>
+      ${field('תגית (מתחת ללוגו)','tagline')}
+      ${field('טקסט מתחת לכותרת מגשי מסיבה','about','',true)}
+    </div>
+
+    <div class="card"><h2>קישורי הזמנה</h2>
+      <div class="row">${field('קישור הזמנה ראשי','orderUrl','https://...')}${field('כיתוב הכפתור','orderLabel')}</div>
+      <div class="row">${field('קישור וולט','woltUrl','https://wolt.com/...')}${field('כיתוב','woltLabel')}</div>
+    </div>
+
+    <div class="card"><h2>הסניף</h2>
+      <div class="row">${field('טלפון','phone')}${field('וואטסאפ','whatsapp')}</div>
+      <div class="row">${field('כתובת','address')}${field('קישור ניווט','mapUrl','https://waze.com/...')}</div>
+      ${field('שעות פתיחה (שורה לכל יום)','hours','',true)}
+    </div>
+
+    <div class="card"><h2>מדיה</h2>
+      <div class="row">${slot('לוגו','logo',R.logo)}${slot('תמונת רקע להירו','heroPoster',R.heroPoster)}${slot('סרטון הירו','heroVideo',null)}</div>
+      ${R.heroVideo && R.heroVideo.url ? '<div class="muted" style="color:var(--green);margin-top:8px">✓ יש סרטון</div>' : ''}
+    </div>
+
+    <div class="card"><h2>מגשי מסיבה</h2>
+      ${trays || '<div class="muted" style="margin-bottom:10px">אין עדיין מגשים</div>'}
+      <button class="btn gold sm" onclick="mutate(b=>b.trays.push({name:'מגש חדש',desc:'',price:'',note:'',rolls:[]}))">+ מגש</button>
+    </div>
+
+    <div class="card"><h2>הרולים</h2>
+      ${dishes || '<div class="muted" style="margin-bottom:10px">אין עדיין רולים</div>'}
+      <button class="btn gold sm" onclick="mutate(b=>b.dishes.push({name:'רול חדש',price:''}))">+ רול</button>
+    </div>
+
+    <div class="card"><h2>גלריה</h2>
+      <div class="gal">${gallery || '<span class="muted">ריק</span>'}</div>
+      <input type="file" style="display:none" id="up-gallery" onchange="upload('gallery', this)"/>
+      <button class="btn sm" onclick="document.getElementById('up-gallery').click()">+ תמונה</button>
+    </div>`;
+}
+
+function val(id){ const el = document.getElementById(id); return el ? el.value : undefined; }
+
+function collect(){
+  const body = {};
+  ['name','branch','tagline','about','phone','whatsapp','address','mapUrl','hours','orderUrl','orderLabel','woltUrl','woltLabel']
+    .forEach(k => { body[k] = val('f-'+k); });
+  /* pictures already live on the server; the server keeps only ones this restaurant owns */
+  body.trays = (R.trays||[]).map((t,i) => ({
+    name:  val('tray-'+i+'-name') || t.name,
+    desc:  val('tray-'+i+'-desc') || '',
+    price: val('tray-'+i+'-price') || '',
+    note:  val('tray-'+i+'-note') || '',
+    image: t.image,
+    rolls: (t.rolls||[]).map((x,j) => ({ name: val('tray-'+i+'-roll-'+j) || '', image: x.image }))
+  }));
+  body.dishes = (R.dishes||[]).map((x,i) => ({
+    name: val('dish-'+i+'-name') || x.name, price: val('dish-'+i+'-price') || '', image: x.image
+  }));
+  body.gallery = R.gallery || [];
+  return body;
+}
+
+async function put(body){
+  const d = await api('/api/restaurant/me', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  R = d.restaurant;
+}
+
+async function save(){
+  try { await put(collect()); const c = await api('/api/restaurant/me'); render(c.clicks||[]); toast('נשמר ✓'); }
+  catch (e) { if (e.message !== '401') alert(e.message); }
+}
+
+/* add/remove a row: save what was typed first, so nothing is lost on re-render */
+async function mutate(fn){
+  try { const b = collect(); fn(b); await put(b); const c = await api('/api/restaurant/me'); render(c.clicks||[]); }
+  catch (e) { if (e.message !== '401') alert(e.message); }
+}
+
+async function upload(name, input){
+  if (!input.files || !input.files[0]) return;
+  const file = input.files[0];     // copy first: input.files empties when the input is cleared
+  input.value = '';
+  try {
+    await put(collect());          // keep typed text before the page re-renders
+    const fd = new FormData(); fd.append('file', file); fd.append('slot', name);
+    toast('מעלה...');
+    const d = await api('/api/restaurant/me/upload', { method:'POST', body: fd });
+    R = d.restaurant;
+    const c = await api('/api/restaurant/me'); render(c.clicks||[]); toast('הועלה ✓');
+  } catch (e) { if (e.message !== '401') alert(e.message); }
+}
+
+async function delGallery(i){
+  if (!confirm('למחוק את התמונה?')) return;
+  try {
+    await put(collect());
+    const d = await api('/api/restaurant/me/gallery/'+i, { method:'DELETE' });
+    R = d.restaurant;
+    const c = await api('/api/restaurant/me'); render(c.clicks||[]);
+  } catch (e) { if (e.message !== '401') alert(e.message); }
+}
+
+async function logout(){
+  await fetch('/api/restaurant/logout', { method:'POST' });
+  location.href = '/restaurant-login';
+}
+
+load();
+</script>
+</body>
+</html>

@@ -218,8 +218,9 @@ const OrderSchema = new mongoose.Schema({
 
 // ─── Restaurant Schema ────────────────────────────────────────────
 // A restaurant is the third tenant type, next to Installer and Designer.
-// It has no login: the page is a campaign landing page we run for the business,
-// so everything is managed from the admin panel and the page is noindex by default.
+// The page is a campaign landing page we run for the business, so it is noindex by
+// default. The admin manages everything; the owner can optionally get a login
+// (username + password, set by the admin) to edit the content of their own page.
 
 const TrayRollSchema = new mongoose.Schema({
   name:  { type: String, default: '' },
@@ -272,8 +273,25 @@ const RestaurantSchema = new mongoose.Schema({
   pixelId:      { type: String, default: '' },             // Meta pixel for the campaign
   noindex:      { type: Boolean, default: true },          // a campaign page must not compete with the brand's own site
   isActive:     { type: Boolean, default: true },
+
+  // owner login — optional, created by the admin. Absent (not '') when there is none,
+  // so the unique+sparse index only covers restaurants that actually have a login.
+  username:     { type: String, trim: true, lowercase: true, unique: true, sparse: true },
+  password:     { type: String },
+  lastLogin:    { type: Date },
   createdAt:    { type: Date, default: Date.now }
 });
+
+RestaurantSchema.pre('save', async function (next) {
+  if (!this.password || !this.isModified('password')) return next();
+  this.password = await bcrypt.hash(this.password, 10);
+  next();
+});
+RestaurantSchema.methods.comparePassword = function (plain) {
+  return this.password ? bcrypt.compare(plain, this.password) : Promise.resolve(false);
+};
+// the hash never leaves the server, whichever route serialises the document
+RestaurantSchema.set('toJSON', { transform: function (doc, ret) { delete ret.password; return ret; } });
 
 const RestaurantClickSchema = new mongoose.Schema({
   restaurantId:   { type: mongoose.Schema.Types.ObjectId, ref: 'Restaurant', required: true },

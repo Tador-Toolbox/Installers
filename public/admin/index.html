@@ -1413,7 +1413,7 @@ async function loadRestaurants(){
       <td>${(x.orderUrl?'אתר ':'')}${(x.woltUrl?'וולט':'')}${(!x.orderUrl && !x.woltUrl)?'<span style="color:var(--red)">חסר</span>':''}</td>
       <td id="reClicks-${x._id}">—</td>
       <td>${x.noindex ? '<span style="color:var(--muted)">חסום</span>' : '<span style="color:var(--gold)">פתוח</span>'}</td>
-      <td>${x.isActive ? '<span style="color:var(--green)">פעיל</span>' : '<span style="color:var(--muted)">כבוי</span>'}</td>
+      <td>${x.isActive ? '<span style="color:var(--green)">פעיל</span>' : '<span style="color:var(--muted)">כבוי</span>'}${x.username ? '<br><span style="color:var(--muted);font-size:0.75rem">🔑 '+reEsc(x.username)+'</span>' : ''}</td>
       <td>
         <button class="btn btn-outline" style="padding:5px 10px" onclick="editRestaurant('${x._id}')">✏️</button>
         <button class="btn btn-outline" style="padding:5px 10px" onclick="deleteRestaurant('${x._id}','${reEsc(x.name)}')">🗑️</button>
@@ -1564,10 +1564,57 @@ function renderRestaurantForm(){
       <label style="display:block"><input type="checkbox" id="re-isActive"${r.isActive?' checked':''}/> הדף פעיל</label>
     </div>
 
+    <div class="card" style="margin-top:14px">
+      <div style="font-weight:700;margin-bottom:6px">🔑 גישה לבעל המסעדה</div>
+      <div style="color:var(--muted);font-size:0.82rem;margin-bottom:12px">בעל המסעדה נכנס ב-<span style="font-family:monospace;color:var(--gold)">/restaurant-login</span> ועורך את התוכן של הדף שלו (פרטים, קישורים, מגשים, תמונות). הגדרות הקמפיין שלמעלה נשארות אצלך.${r.username ? ' · כניסה אחרונה: '+(r.lastLogin ? new Date(r.lastLogin).toLocaleString('he-IL') : 'עדיין לא') : ''}</div>
+      <div class="form-row">
+        <div class="form-group"><label>שם משתמש</label><input id="re-username" value="${reEsc(r.username||'')}" placeholder="atza" autocapitalize="none"/></div>
+        <div class="form-group"><label>סיסמה ${r.username ? '(ריק = לא לשנות)' : ''}</label><input id="re-password" placeholder="${r.username ? '••••••' : 'לפחות 6 תווים'}" autocomplete="new-password"/></div>
+      </div>
+      <button class="btn btn-gold" onclick="reSaveAccess()">${r.username ? '💾 עדכן גישה' : '➕ צור גישה'}</button>
+      <button class="btn btn-outline" onclick="reCopyAccess()">📋 העתק פרטי כניסה</button>
+      ${r.username ? '<button class="btn btn-outline" onclick="reRemoveAccess()">🚫 בטל גישה</button>' : ''}
+    </div>
+
     <div style="display:flex;gap:10px;margin:16px 0 40px">
       <button class="btn btn-gold" onclick="saveRestaurant()">💾 שמור</button>
       <button class="btn btn-outline" onclick="showPage('restaurants')">חזרה</button>
     </div>`;
+}
+
+/* owner login for this restaurant */
+async function reSaveAccess(){
+  const username = document.getElementById('re-username').value.trim();
+  const password = document.getElementById('re-password').value;
+  if(!username) return alert('צריך שם משתמש (או השתמש ב"בטל גישה")');
+  const r = await fetch('/api/admin/restaurants/'+reCurrent._id+'/credentials',{
+    method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ username, password })
+  });
+  const d = await r.json();
+  if(!r.ok) return alert(d.error || 'שגיאה');
+  reCurrent = d.restaurant;
+  renderRestaurantForm();
+  alert(password ? 'הגישה נשמרה. אפשר להעתיק את פרטי הכניסה.' : 'הגישה עודכנה (הסיסמה לא שונתה).');
+}
+async function reRemoveAccess(){
+  if(!confirm('לבטל את הגישה של בעל המסעדה? הוא לא יוכל להיכנס יותר.')) return;
+  const r = await fetch('/api/admin/restaurants/'+reCurrent._id+'/credentials',{
+    method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ username:'' })
+  });
+  const d = await r.json();
+  if(!r.ok) return alert(d.error || 'שגיאה');
+  reCurrent = d.restaurant;
+  renderRestaurantForm();
+}
+function reCopyAccess(){
+  const u = document.getElementById('re-username').value.trim();
+  const p = document.getElementById('re-password').value;
+  if(!u) return alert('אין עדיין שם משתמש');
+  const text = 'כניסה לניהול הדף של '+reCurrent.name+':\n'+location.origin+'/restaurant-login\nשם משתמש: '+u+'\nסיסמה: '+(p || '(הסיסמה שנקבעה)');
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
+    () => alert('הועתק. אפשר להדביק בוואטסאפ.'),
+    () => prompt('העתק ידנית:', text)
+  );
 }
 
 function collectRestaurant(){
