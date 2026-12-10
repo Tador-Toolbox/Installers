@@ -1413,12 +1413,28 @@ async function loadRestaurants(){
       <td>${(x.orderUrl?'אתר ':'')}${(x.woltUrl?'וולט':'')}${(!x.orderUrl && !x.woltUrl)?'<span style="color:var(--red)">חסר</span>':''}</td>
       <td id="reClicks-${x._id}">—</td>
       <td>${x.noindex ? '<span style="color:var(--muted)">חסום</span>' : '<span style="color:var(--gold)">פתוח</span>'}</td>
-      <td>${x.isActive ? '<span style="color:var(--green)">פעיל</span>' : '<span style="color:var(--muted)">כבוי</span>'}${x.username ? '<br><span style="color:var(--muted);font-size:0.75rem">🔑 '+reEsc(x.username)+'</span>' : ''}</td>
+      <td>${x.isActive ? '<span class="status-pill active">פעיל</span>' : '<span class="status-pill inactive">מושהה</span>'}${x.username ? '<br><span style="color:var(--muted);font-size:0.75rem">🔑 '+reEsc(x.username)+'</span>' : ''}</td>
       <td>
-        <button class="btn btn-outline" style="padding:5px 10px" onclick="editRestaurant('${x._id}')">✏️</button>
-        <button class="btn btn-outline" style="padding:5px 10px" onclick="deleteRestaurant('${x._id}','${reEsc(x.name)}')">🗑️</button>
+        <div class="actions">
+          <a href="/restaurant/${reEsc(x.slug)}" target="_blank" class="btn btn-outline btn-sm" title="דף ציבורי">👁️</a>
+          <a href="/restaurant-dashboard" target="_blank" class="btn btn-outline btn-sm" title="פאנל בעל המסעדה (נכנסים עם הפרטים שלו)">🖥️</a>
+          <button class="btn btn-blue btn-sm" title="גישה לבעל המסעדה — שם משתמש וסיסמה" onclick="editRestaurant('${x._id}', true)">🔐</button>
+          <button class="btn btn-outline btn-sm" title="עריכה" onclick="editRestaurant('${x._id}')">✏️</button>
+          <button class="btn ${x.isActive?'btn-red':'btn-green'} btn-sm" title="${x.isActive?'השהה את הדף':'הפעל את הדף'}" onclick="toggleRestaurant('${x._id}')">${x.isActive?'⏸':'▶'}</button>
+          <button class="btn btn-red btn-sm" title="מחיקה" onclick="deleteRestaurant('${x._id}','${reEsc(x.name)}')">🗑️</button>
+        </div>
       </td>
     </tr>`).join('') || '<tr><td colspan="7" style="color:var(--muted)">אין עדיין מסעדות</td></tr>';
+}
+
+async function toggleRestaurant(id){
+  const x = allRestaurants.find(v => v._id === id);
+  if(!x) return;
+  const r = await fetch('/api/admin/restaurants/'+id,{
+    method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ isActive: !x.isActive })
+  });
+  if(!r.ok) return alert('העדכון נכשל');
+  await loadRestaurants();
 }
 
 async function deleteRestaurant(id, name){
@@ -1430,7 +1446,7 @@ async function deleteRestaurant(id, name){
 
 function reEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
-async function editRestaurant(id){
+async function editRestaurant(id, focusAccess){
   const res = await fetch('/api/admin/restaurants/'+id);
   const d = await res.json();
   if(!res.ok) return alert(d.error || 'שגיאה');
@@ -1440,6 +1456,10 @@ async function editRestaurant(id){
   document.getElementById('reSub').innerHTML = '<a href="/restaurant/'+reEsc(reCurrent.slug)+'" target="_blank" style="color:var(--gold)">/restaurant/'+reEsc(reCurrent.slug)+' ↗</a> &nbsp;·&nbsp; קליקים: '+clicks;
   showPage('restaurant-edit');
   renderRestaurantForm();
+  if(focusAccess){
+    const card = document.getElementById('reAccess');
+    if(card){ card.scrollIntoView({behavior:'smooth', block:'center'}); const u = document.getElementById('re-username'); if(u) u.focus(); }
+  }
 }
 
 function reField(label, key, ph, type){
@@ -1564,7 +1584,7 @@ function renderRestaurantForm(){
       <label style="display:block"><input type="checkbox" id="re-isActive"${r.isActive?' checked':''}/> הדף פעיל</label>
     </div>
 
-    <div class="card" style="margin-top:14px">
+    <div class="card" id="reAccess" style="margin-top:14px">
       <div style="font-weight:700;margin-bottom:6px">🔑 גישה לבעל המסעדה</div>
       <div style="color:var(--muted);font-size:0.82rem;margin-bottom:12px">בעל המסעדה נכנס ב-<span style="font-family:monospace;color:var(--gold)">/restaurant-login</span> ועורך את התוכן של הדף שלו (פרטים, קישורים, מגשים, תמונות). הגדרות הקמפיין שלמעלה נשארות אצלך.${r.username ? ' · כניסה אחרונה: '+(r.lastLogin ? new Date(r.lastLogin).toLocaleString('he-IL') : 'עדיין לא') : ''}</div>
       <div class="form-row">
