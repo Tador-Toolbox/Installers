@@ -137,7 +137,8 @@ function render(clicks){
     <div class="card"><h2>פרטי המסעדה</h2>
       <div class="row">${field('שם','name')}${field('סניף','branch')}</div>
       ${field('תגית (מתחת ללוגו)','tagline')}
-      ${field('טקסט מתחת לכותרת מגשי מסיבה','about','',true)}
+      <div class="row">${field('כותרת אזור המגשים','traysTitle','מגשי מסיבה')}${field('כותרת אזור הרולים','dishesTitle','הרולים שלנו')}</div>
+      ${field('טקסט מתחת לכותרת המגשים','about','',true)}
     </div>
 
     <div class="card"><h2>קישורי הזמנה</h2>
@@ -177,7 +178,7 @@ function val(id){ const el = document.getElementById(id); return el ? el.value :
 
 function collect(){
   const body = {};
-  ['name','branch','tagline','about','phone','whatsapp','address','mapUrl','hours','orderUrl','orderLabel','woltUrl','woltLabel']
+  ['name','branch','tagline','about','traysTitle','dishesTitle','phone','whatsapp','address','mapUrl','hours','orderUrl','orderLabel','woltUrl','woltLabel']
     .forEach(k => { body[k] = val('f-'+k); });
   /* pictures already live on the server; the server keeps only ones this restaurant owns */
   body.trays = (R.trays||[]).map((t,i) => ({

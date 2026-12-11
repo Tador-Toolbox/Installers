@@ -248,6 +248,8 @@ const RestaurantSchema = new mongoose.Schema({
   branch:       { type: String, default: '' },             // e.g. ביג קסטינה
   tagline:      { type: String, default: '' },
   about:        { type: String, default: '' },
+  traysTitle:   { type: String, default: '' },             // section heading; empty = "מגשי מסיבה"
+  dishesTitle:  { type: String, default: '' },             // section heading; empty = "הרולים שלנו"
 
   phone:        { type: String, default: '' },
   whatsapp:     { type: String, default: '' },

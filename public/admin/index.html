@@ -1613,7 +1613,8 @@ function renderRestaurantForm(){
     <div class="card">
       <div class="form-row">${reField('שם','name')}${reField('סניף','branch')}</div>
       <div class="form-row">${reField('תגית (מתחת ללוגו)','tagline','דגים טריים ורולים שנגלגלים ברגע')}</div>
-      ${reField('טקסט מתחת לכותרת מגשי מסיבה','about','','area')}
+      <div class="form-row">${reField('כותרת אזור המגשים','traysTitle','מגשי מסיבה')}${reField('כותרת אזור הרולים','dishesTitle','הרולים שלנו')}</div>
+      ${reField('טקסט מתחת לכותרת המגשים','about','','area')}
     </div>
 
     <div class="card" style="margin-top:14px">
@@ -1682,7 +1683,7 @@ function renderRestaurantForm(){
 function collectRestaurant(){
   const g = k => { const el = document.getElementById('re-'+k); return el ? el.value : undefined; };
   const body = {
-    name:g('name'), branch:g('branch'), tagline:g('tagline'), about:g('about'),
+    name:g('name'), branch:g('branch'), tagline:g('tagline'), about:g('about'), traysTitle:g('traysTitle'), dishesTitle:g('dishesTitle'),
     phone:g('phone'), whatsapp:g('whatsapp'), address:g('address'), mapUrl:g('mapUrl'), hours:g('hours'),
     orderUrl:g('orderUrl'), orderLabel:g('orderLabel'), woltUrl:g('woltUrl'), woltLabel:g('woltLabel'),
     accent:g('accent'), pixelId:g('pixelId'),

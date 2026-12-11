@@ -31,7 +31,7 @@ function requireAdmin(req, res, next) {
 /* The fields the admin form may write. Anything not listed here is ignored,
    so a stray key in the request can never overwrite slug, _id or createdAt. */
 const CONTENT_FIELDS = [
-  'name', 'branch', 'tagline', 'about',
+  'name', 'branch', 'tagline', 'about', 'traysTitle', 'dishesTitle',
   'phone', 'whatsapp', 'address', 'mapUrl', 'hours',
   'orderUrl', 'orderLabel', 'woltUrl', 'woltLabel'
 ];

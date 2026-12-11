@@ -184,7 +184,7 @@ footer b{display:block;color:#7A808A;font-weight:400;margin-bottom:6px;letter-sp
     <div class="rail-head">
       <div>
         <div class="eyebrow">הכי מוזמנים</div>
-        <h2>מגשי מסיבה</h2>
+        <h2><%= r.traysTitle || 'מגשי מסיבה' %></h2>
         <% if (r.about) { %><p class="lead"><%= r.about %></p><% } %>
       </div>
       <div class="arrows">
@@ -227,7 +227,7 @@ footer b{display:block;color:#7A808A;font-weight:400;margin-bottom:6px;letter-sp
 <section style="padding-top:8px">
   <div class="wrap">
     <div class="rail-head">
-      <div><div class="eyebrow">מהבר</div><h2>הרולים שלנו</h2></div>
+      <div><div class="eyebrow">מהבר</div><h2><%= r.dishesTitle || 'הרולים שלנו' %></h2></div>
       <div class="arrows">
         <button class="arrow" data-rail="rolls" data-dir="-1" aria-label="הקודם"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
         <button class="arrow" data-rail="rolls" data-dir="1" aria-label="הבא"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
