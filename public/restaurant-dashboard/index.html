@@ -137,8 +137,21 @@ function render(clicks){
     <div class="card"><h2>פרטי המסעדה</h2>
       <div class="row">${field('שם','name')}${field('סניף','branch')}</div>
       ${field('תגית (מתחת ללוגו)','tagline')}
-      <div class="row">${field('כותרת אזור המגשים','traysTitle','מגשי מסיבה')}${field('כותרת אזור הרולים','dishesTitle','הרולים שלנו')}</div>
       ${field('טקסט מתחת לכותרת המגשים','about','',true)}
+    </div>
+
+    <div class="card"><h2>כותרות וטקסטים בעמוד</h2>
+      <div class="muted" style="margin-bottom:12px">כל מילה בעמוד. מה שתשאיר ריק יוצג בנוסח ברירת המחדל שבאפור.</div>
+      <div class="row">${field('כותרת קטנה מעל המגשים','traysEyebrow','הכי מוזמנים')}${field('כותרת אזור המגשים','traysTitle','מגשי מסיבה')}</div>
+      <div class="row">${field('הכיתוב מעל הרולים שבתוך מגש','insideLabel','מה יש במגש')}${field('טקסט החץ בתחתית ההירו','scrollLabel','גללו')}</div>
+      <div class="row">${field('כותרת קטנה מעל הרולים','dishesEyebrow','מהבר')}${field('כותרת אזור הרולים','dishesTitle','הרולים שלנו')}</div>
+      <div class="row">${field('כותרת קטנה מעל הגלריה','galleryEyebrow','הבר')}${field('כותרת הגלריה','galleryTitle','איך זה נראה אצלנו')}</div>
+      <div class="row">${field('כותרת קטנה מעל ההזמנה','orderEyebrow','הזמנה')}${field('כותרת אזור ההזמנה','orderTitle','מזמינים מראש, אוספים חם')}</div>
+      ${field('הטקסט מתחת לכותרת ההזמנה','orderText','ההזמנה עוברת ישירות לסניף')}
+      <div class="row">${field('כותרת קטנה מעל פרטי הסניף','branchEyebrow','הסניף')}${field('כותרת פרטי הסניף','branchTitle','שם הסניף')}</div>
+      <div class="row">${field('תווית הכתובת','addressLabel','כתובת')}${field('תווית השעות','hoursLabel','שעות')}</div>
+      <div class="row">${field('תווית הטלפון','phoneLabel','טלפון')}${field('הקישור לניווט','mapLabel','פתיחה בניווט →')}</div>
+      ${field('שורת הפוטר','footerText','כל הזכויות שמורות')}
     </div>
 
     <div class="card"><h2>קישורי הזמנה</h2>
@@ -157,17 +170,17 @@ function render(clicks){
       ${R.heroVideo && R.heroVideo.url ? '<div class="muted" style="color:var(--green);margin-top:8px">✓ יש סרטון</div>' : ''}
     </div>
 
-    <div class="card"><h2>מגשי מסיבה</h2>
+    <div class="card"><h2>${esc(R.traysTitle || 'מגשי מסיבה')}</h2>
       ${trays || '<div class="muted" style="margin-bottom:10px">אין עדיין מגשים</div>'}
       <button class="btn gold sm" onclick="mutate(b=>b.trays.push({name:'מגש חדש',desc:'',price:'',note:'',rolls:[]}))">+ מגש</button>
     </div>
 
-    <div class="card"><h2>הרולים</h2>
+    <div class="card"><h2>${esc(R.dishesTitle || 'הרולים שלנו')}</h2>
       ${dishes || '<div class="muted" style="margin-bottom:10px">אין עדיין רולים</div>'}
       <button class="btn gold sm" onclick="mutate(b=>b.dishes.push({name:'רול חדש',price:''}))">+ רול</button>
     </div>
 
-    <div class="card"><h2>גלריה</h2>
+    <div class="card"><h2>${esc(R.galleryTitle || 'איך זה נראה אצלנו')}</h2>
       <div class="gal">${gallery || '<span class="muted">ריק</span>'}</div>
       <input type="file" style="display:none" id="up-gallery" onchange="upload('gallery', this)"/>
       <button class="btn sm" onclick="document.getElementById('up-gallery').click()">+ תמונה</button>
@@ -178,7 +191,12 @@ function val(id){ const el = document.getElementById(id); return el ? el.value :
 
 function collect(){
   const body = {};
-  ['name','branch','tagline','about','traysTitle','dishesTitle','phone','whatsapp','address','mapUrl','hours','orderUrl','orderLabel','woltUrl','woltLabel']
+  ['name','branch','tagline','about',
+   'traysEyebrow','traysTitle','insideLabel','dishesEyebrow','dishesTitle',
+   'galleryEyebrow','galleryTitle','orderEyebrow','orderTitle','orderText',
+   'branchEyebrow','branchTitle','addressLabel','hoursLabel','phoneLabel',
+   'mapLabel','scrollLabel','footerText',
+   'phone','whatsapp','address','mapUrl','hours','orderUrl','orderLabel','woltUrl','woltLabel']
     .forEach(k => { body[k] = val('f-'+k); });
   /* pictures already live on the server; the server keeps only ones this restaurant owns */
   body.trays = (R.trays||[]).map((t,i) => ({

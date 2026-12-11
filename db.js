@@ -248,8 +248,26 @@ const RestaurantSchema = new mongoose.Schema({
   branch:       { type: String, default: '' },             // e.g. ביג קסטינה
   tagline:      { type: String, default: '' },
   about:        { type: String, default: '' },
-  traysTitle:   { type: String, default: '' },             // section heading; empty = "מגשי מסיבה"
-  dishesTitle:  { type: String, default: '' },             // section heading; empty = "הרולים שלנו"
+  /* Every word on the page is a field. Empty means "use the built-in wording",
+     so an untouched restaurant still reads correctly. */
+  traysEyebrow:  { type: String, default: '' },            // "הכי מוזמנים"
+  traysTitle:    { type: String, default: '' },            // "מגשי מסיבה"
+  insideLabel:   { type: String, default: '' },            // "מה יש במגש"
+  dishesEyebrow: { type: String, default: '' },            // "מהבר"
+  dishesTitle:   { type: String, default: '' },            // "הרולים שלנו"
+  galleryEyebrow:{ type: String, default: '' },            // "הבר"
+  galleryTitle:  { type: String, default: '' },            // "איך זה נראה אצלנו"
+  orderEyebrow:  { type: String, default: '' },            // "הזמנה"
+  orderTitle:    { type: String, default: '' },            // "מזמינים מראש, אוספים חם"
+  orderText:     { type: String, default: '' },            // the line under it
+  branchEyebrow: { type: String, default: '' },            // "הסניף"
+  branchTitle:   { type: String, default: '' },            // defaults to the branch name
+  addressLabel:  { type: String, default: '' },            // "כתובת"
+  hoursLabel:    { type: String, default: '' },            // "שעות"
+  phoneLabel:    { type: String, default: '' },            // "טלפון"
+  mapLabel:      { type: String, default: '' },            // "פתיחה בניווט →"
+  scrollLabel:   { type: String, default: '' },            // "גללו"
+  footerText:    { type: String, default: '' },            // "כל הזכויות שמורות"
 
   phone:        { type: String, default: '' },
   whatsapp:     { type: String, default: '' },

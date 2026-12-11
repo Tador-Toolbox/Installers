@@ -1613,7 +1613,21 @@ function renderRestaurantForm(){
     <div class="card">
       <div class="form-row">${reField('שם','name')}${reField('סניף','branch')}</div>
       <div class="form-row">${reField('תגית (מתחת ללוגו)','tagline','דגים טריים ורולים שנגלגלים ברגע')}</div>
-      <div class="form-row">${reField('כותרת אזור המגשים','traysTitle','מגשי מסיבה')}${reField('כותרת אזור הרולים','dishesTitle','הרולים שלנו')}</div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div style="font-weight:700;margin-bottom:4px">כותרות וטקסטים בעמוד</div>
+      <div style="color:var(--muted);font-size:0.82rem;margin-bottom:12px">כל מילה בעמוד. ריק = נוסח ברירת המחדל שבאפור.</div>
+      <div class="form-row">${reField('כותרת קטנה מעל המגשים','traysEyebrow','הכי מוזמנים')}${reField('כותרת אזור המגשים','traysTitle','מגשי מסיבה')}</div>
+      <div class="form-row">${reField('הכיתוב מעל הרולים שבמגש','insideLabel','מה יש במגש')}${reField('טקסט החץ בהירו','scrollLabel','גללו')}</div>
+      <div class="form-row">${reField('כותרת קטנה מעל הרולים','dishesEyebrow','מהבר')}${reField('כותרת אזור הרולים','dishesTitle','הרולים שלנו')}</div>
+      <div class="form-row">${reField('כותרת קטנה מעל הגלריה','galleryEyebrow','הבר')}${reField('כותרת הגלריה','galleryTitle','איך זה נראה אצלנו')}</div>
+      <div class="form-row">${reField('כותרת קטנה מעל ההזמנה','orderEyebrow','הזמנה')}${reField('כותרת אזור ההזמנה','orderTitle','מזמינים מראש, אוספים חם')}</div>
+      ${reField('הטקסט מתחת לכותרת ההזמנה','orderText','ההזמנה עוברת ישירות לסניף')}
+      <div class="form-row">${reField('כותרת קטנה מעל פרטי הסניף','branchEyebrow','הסניף')}${reField('כותרת פרטי הסניף','branchTitle','שם הסניף')}</div>
+      <div class="form-row">${reField('תווית הכתובת','addressLabel','כתובת')}${reField('תווית השעות','hoursLabel','שעות')}</div>
+      <div class="form-row">${reField('תווית הטלפון','phoneLabel','טלפון')}${reField('הקישור לניווט','mapLabel','פתיחה בניווט →')}</div>
+      ${reField('שורת הפוטר','footerText','כל הזכויות שמורות')}
       ${reField('טקסט מתחת לכותרת המגשים','about','','area')}
     </div>
 
@@ -1683,7 +1697,14 @@ function renderRestaurantForm(){
 function collectRestaurant(){
   const g = k => { const el = document.getElementById('re-'+k); return el ? el.value : undefined; };
   const body = {
-    name:g('name'), branch:g('branch'), tagline:g('tagline'), about:g('about'), traysTitle:g('traysTitle'), dishesTitle:g('dishesTitle'),
+    name:g('name'), branch:g('branch'), tagline:g('tagline'), about:g('about'),
+    traysEyebrow:g('traysEyebrow'), traysTitle:g('traysTitle'), insideLabel:g('insideLabel'),
+    dishesEyebrow:g('dishesEyebrow'), dishesTitle:g('dishesTitle'),
+    galleryEyebrow:g('galleryEyebrow'), galleryTitle:g('galleryTitle'),
+    orderEyebrow:g('orderEyebrow'), orderTitle:g('orderTitle'), orderText:g('orderText'),
+    branchEyebrow:g('branchEyebrow'), branchTitle:g('branchTitle'),
+    addressLabel:g('addressLabel'), hoursLabel:g('hoursLabel'), phoneLabel:g('phoneLabel'),
+    mapLabel:g('mapLabel'), scrollLabel:g('scrollLabel'), footerText:g('footerText'),
     phone:g('phone'), whatsapp:g('whatsapp'), address:g('address'), mapUrl:g('mapUrl'), hours:g('hours'),
     orderUrl:g('orderUrl'), orderLabel:g('orderLabel'), woltUrl:g('woltUrl'), woltLabel:g('woltLabel'),
     accent:g('accent'), pixelId:g('pixelId'),
